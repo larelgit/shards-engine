@@ -20,6 +20,8 @@
 //! Timing is wall-clock and differs from run to run: it is in no replay check, no replay and no
 //! snapshot, and it is not journaled.
 
+pub mod panel;
+
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -53,6 +55,7 @@ impl Plugin for FramesPlugin {
             .insert_resource(renders.clone())
             .add_systems(First, frame_started)
             .add_systems(Last, frame_ended);
+        panel::plugin(app);
         // GPU time and triangles of every pass (timestamp and pipeline-statistics queries). A
         // build for players does without them.
         #[cfg(not(feature = "dist"))]

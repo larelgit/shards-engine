@@ -31,6 +31,7 @@
 //! waits for room, and everything that reads the body's size asks [`CharacterParams::at_depth`].
 
 mod accel;
+mod fly;
 pub(crate) mod locomotion;
 pub(crate) mod mover;
 mod params;
@@ -45,10 +46,11 @@ use bevy::ecs::world::DeferredWorld;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 use shards_content::{ContentAppExt, ContentDb};
-use shards_core::input_names::CROUCH;
+use shards_core::input_names::{CROUCH, JUMP};
 use shards_core::{Intent, NetRole, NetSet, Predicted};
 
 pub use accel::AccelModel;
+pub use fly::Noclip;
 pub use params::{CharacterParams, Facing, SprintResume, DEFAULT_EYE_FRACTION, DEFAULT_PITCH_LIMITS_DEG};
 pub use stance::{Crouch, Crouched, Stood};
 pub(crate) use stance::room_to_stand;
@@ -312,6 +314,7 @@ impl Plugin for ControllerPlugin {
             .net_predicted::<LadderLetGo>()
             .register_type::<Launch>()
             .register_type::<Ghost>()
+            .register_type::<Noclip>()
             .register_type::<Crouch>()
             // The own body's on a client: its `crouch` input runs there.
             .net_predicted::<Crouch>()
@@ -336,6 +339,7 @@ impl Plugin for ControllerPlugin {
             );
         crate::modifiers::plugin(app);
         crate::predict::plugin(app);
+        fly::plugin(app);
     }
 }
 
@@ -361,7 +365,7 @@ type CharacterQuery<'w, 's, F = ()> = Query<
         Option<&'static MoveModifiers>,
         (Has<JumpedFlight>, Has<LadderLetGo>),
         Option<&'static Launch>,
-        Has<Ghost>,
+        (Has<Ghost>, Option<&'static Noclip>),
         Option<&'static Intent>,
         Option<&'static mut Crouch>,
     ),
@@ -404,7 +408,7 @@ pub fn move_characters<F: QueryFilter + 'static>(
     order.sort_unstable();
     let mut placed = Vec::with_capacity(order.len());
     for &(_, entity) in &order {
-        let Ok((_, _, controller, own, mut input, mut state, mut tf, mut collider, modifiers, (flight, let_go), launch, ghost, intent, mut stance)) =
+        let Ok((_, _, controller, own, mut input, mut state, mut tf, mut collider, modifiers, (flight, let_go), launch, (ghost, noclip), intent, mut stance)) =
             characters.get_mut(entity)
         else {
             continue;
@@ -444,7 +448,8 @@ pub fn move_characters<F: QueryFilter + 'static>(
         let before = stance.as_deref().copied().unwrap_or_default();
         let mut settled = None;
         if params.can_crouch() || before != Crouch::default() {
-            let held = intent.is_some_and(|intent| intent.is_held(CROUCH));
+            // A body that flies through the world ([`Noclip`]) goes down by its crouch input: it does not crouch.
+            let held = noclip.is_none() && intent.is_some_and(|intent| intent.is_held(CROUCH));
             let s = stance::settle(&physics, params, (entity, collider.layers), state.mode, tf.translation, before, held, modifiers.rooted, dt);
             // A body someone else moved this tick restarts afresh in `Step::run`, from where it was put: the
             // feet shift and the controller's own record of them move together, or it would take its own
@@ -485,6 +490,10 @@ pub fn move_characters<F: QueryFilter + 'static>(
             crouched: depth > 0.0,
             look: intent.and_then(|intent| params.bound_look(intent)),
             let_go,
+            fly: noclip.map(|noclip| {
+                let held = |input: &str| intent.is_some_and(|intent| intent.is_held(input));
+                fly::Fly { speed: noclip.speed, rise: f32::from(u8::from(held(JUMP))) - f32::from(u8::from(held(CROUCH))) }
+            }),
             notes: Vec::new(),
         };
         let feet = step.run(tf.translation);
@@ -515,7 +524,8 @@ pub fn move_characters<F: QueryFilter + 'static>(
         }
         let pinned = state.mode == MotionMode::Mantle;
         let (radius, height) = (mover.radius, params.height.max(2.0 * mover.radius));
-        placed.push(Placed { entity, feet, radius, height, pinned, ghost, params: params.clone() });
+        // A body that flies through the world pushes no one and is pushed by no one.
+        placed.push(Placed { entity, feet, radius, height, pinned, ghost: ghost || noclip.is_some(), params: params.clone() });
     }
     separate(&physics, &mut characters, &placed);
     for body in &placed {

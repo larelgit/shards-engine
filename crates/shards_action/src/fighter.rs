@@ -311,6 +311,24 @@ pub struct Dead;
 #[reflect(Component, Default)]
 pub struct Invulnerable;
 
+/// Dev endless ammunition (`infinite_ammo` tool): every charge of the body is full again at the end of
+/// each tick, so a magazine never runs dry, a reserve never empties and an item never runs out. A
+/// reload has nothing to load meanwhile, and says so.
+#[derive(Component, Reflect, Clone, Copy, Debug, PartialEq, Default)]
+#[reflect(Component, Default)]
+pub struct EndlessCharges;
+
+/// Fills the charges of every body with [`EndlessCharges`].
+pub(crate) fn keep_charges_full(mut bodies: Query<&mut Charges, With<EndlessCharges>>) {
+    for mut charges in &mut bodies {
+        if charges.0.iter().any(|c| c.current != c.max) {
+            for charge in &mut charges.0 {
+                charge.current = charge.max;
+            }
+        }
+    }
+}
+
 /// Timers that shield a fighter. Inserted when one is granted ([`grant_protection`]), removed when
 /// both run out ([`tick_protection`]); a fighter that never had a reaction or a break has none.
 #[derive(Component, Reflect, Clone, Copy, Debug, Default, PartialEq)]
