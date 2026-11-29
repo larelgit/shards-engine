@@ -18,7 +18,7 @@ use crate::body::{clear_barrier, clear_damage_taken, describe_damage_taken, exte
 use crate::combat::{react, revive, revive_downed, stagger, Downed, Reaction, StaggerCause, Standing};
 use crate::context::{forget, remember, resolve as resolve_context};
 use crate::def::{ActionDef, BufferMode, CombatTuning, MovesetDef, Steer, EPS};
-use crate::fighter::{hostile, Dead, Fighter, Health, Invulnerable, Poise, Stamina, Team};
+use crate::fighter::{hostile, Charges, Dead, EndlessCharges, Fighter, Health, Invulnerable, Poise, Stamina, Team};
 use crate::lock::{may_lock_on, pick_for_body, pick_point_of, release_lock, switch_lock_of, switch_rules, take_lock, target_name};
 use crate::parts::{body_of, body_takes_lock, lock_points_of, part_of, Part};
 use crate::machine::{
@@ -47,6 +47,7 @@ pub(crate) fn register(app: &mut App) {
         .add_ai_tool_guard("glide", dead_refusal)
         .add_ai_tool_guard("crouch", dead_refusal)
         .add_ai_tool("god", Scope::Dev, god)
+        .add_ai_tool("infinite_ammo", Scope::Dev, infinite_ammo)
         .add_ai_tool("heal", Scope::Dev, heal)
         .add_ai_tool("barrier", Scope::Dev, barrier)
         .add_ai_tool("damage_taken", Scope::Dev, damage_taken)
@@ -56,6 +57,7 @@ pub(crate) fn register(app: &mut App) {
         .add_ai_tool("remember", Scope::Dev, remember_tool)
         .add_ai_condition("reacting", reacting)
         .add_dev_entry("combat", "god", "Immortality on / off", DevCommand::Live(god_line))
+        .add_dev_entry("combat", "infinite_ammo", "Endless ammunition on / off", DevCommand::Live(infinite_ammo_line))
         .add_dev_entry("combat", "heal", "Heal / revive", DevCommand::Run("heal".into()))
         .add_dev_entry("combat", "down_me", "Go down (until revived)", DevCommand::Live(down_me_line))
         .add_dev_entry("combat", "down", "Down a body (bleeds out)...", DevCommand::Fill("down id= bleed=30".into()));
@@ -644,6 +646,39 @@ fn god(In(call): In<Call<GodArgs>>, world: &mut World) -> ToolResult {
     } else {
         world.entity_mut(e).remove::<Invulnerable>();
         Ok(format!("{who} can be hurt again"))
+    }
+}
+
+fn infinite_ammo_line(world: &World, caller: &Caller) -> Result<String, String> {
+    let me = caller.require_subject()?;
+    Ok(ai_core::dev::toggle_line("infinite_ammo", world.get::<EndlessCharges>(me).is_some()))
+}
+
+/// Endless ammunition: every charge of the entity (default: you) stays full, magazines, reserves and
+/// item uses alike, so nothing it fires or uses runs out and a reload has nothing to load.
+#[derive(Deserialize, JsonSchema, Default)]
+pub struct InfiniteAmmoArgs {
+    pub id: Option<Id>,
+    /// false ends it. Default true.
+    pub on: Option<bool>,
+}
+
+fn infinite_ammo(In(call): In<Call<InfiniteAmmoArgs>>, world: &mut World) -> ToolResult {
+    let e = dev_target(world, &call.caller, call.args.id)?;
+    let who = label(world, e);
+    if call.args.on.unwrap_or(true) {
+        let Some(mut charges) = world.get_mut::<Charges>(e) else {
+            return Err(format!("{who} has no Charges to keep full: give it a weapon first (`give_weapon`), or name a body that has one"));
+        };
+        for charge in &mut charges.0 {
+            charge.current = charge.max;
+        }
+        let names = charges.0.iter().map(|c| format!("{} {}", c.name, c.max)).collect::<Vec<_>>().join(", ");
+        world.entity_mut(e).insert(EndlessCharges);
+        Ok(format!("{who} never runs out: its charges stay full ({names})"))
+    } else {
+        world.entity_mut(e).remove::<EndlessCharges>();
+        Ok(format!("{who} spends its charges again"))
     }
 }
 

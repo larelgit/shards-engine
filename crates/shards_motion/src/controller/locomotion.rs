@@ -69,6 +69,9 @@ pub(crate) struct Step<'a, 'w> {
     /// The body jumped off a ladder and has pushed into it ever since
     /// ([`LadderLetGo`](super::LadderLetGo)): it takes hold of none.
     pub let_go: bool,
+    /// The body flies through the world this tick ([`Noclip`](super::Noclip)): nothing below runs but
+    /// the volumes it touches.
+    pub fly: Option<super::fly::Fly>,
     pub notes: Vec<Note>,
 }
 
@@ -88,6 +91,9 @@ impl Step<'_, '_> {
     pub fn run(&mut self, feet: Vec3) -> Vec3 {
         if self.state.placed.is_some_and(|at| at != feet) {
             self.restart(feet);
+        }
+        if let Some(fly) = self.fly {
+            return self.fly(feet, fly);
         }
         if self.input.jump {
             self.state.jump_buffer_left = self.params.jump_buffer;
@@ -145,6 +151,37 @@ impl Step<'_, '_> {
             self.state.mode = to;
             self.notes.push(Note::Mode(from, to));
         }
+    }
+
+    /// A tick of a body that flies through the world ([`Noclip`](super::Noclip)): where its input takes
+    /// it, whatever is there. Forward goes along the look when the body's yaw is bound to one.
+    fn fly(&mut self, feet: Vec3, fly: super::fly::Fly) -> Vec3 {
+        let wish = self.wish();
+        let dir = match self.look {
+            Some(gaze) => {
+                let ahead = gaze.flat_dir();
+                let along = wish.dot(ahead);
+                wish - ahead * along + gaze.dir() * along
+            }
+            None => wish,
+        };
+        let (rise, fast) = if self.input.locked { (0.0, false) } else { (fly.rise, self.input.sprint) };
+        let velocity = (dir + Vec3::Y * rise) * fly.speed * if fast { super::fly::SPRINT } else { 1.0 };
+        let s = &mut *self.state;
+        s.velocity = velocity;
+        s.grounded = false;
+        s.ground_normal = Vec3::Y;
+        s.mantle = None;
+        s.fall_from_y = None;
+        s.coyote_left = 0.0;
+        s.jump_buffer_left = 0.0;
+        s.sprinting = false;
+        self.set_mode(MotionMode::Air);
+        let feet = feet + velocity * self.dt;
+        let around = self.touch(feet);
+        self.state.water_surface = around.water;
+        self.state.updraft = None;
+        feet
     }
 
     /// Movement input on the ground plane, nothing while an action owns the body.
@@ -476,9 +513,9 @@ impl Step<'_, '_> {
         moved.feet
     }
 
-    /// Water, updrafts and volume events at the new position; water changes the mode.
-    fn surroundings(&mut self, mut feet: Vec3) -> Vec3 {
-        let p = self.params;
+    /// The volumes the capsule touches at `feet`: the ones it came into and left are noted, and the
+    /// state's list is theirs.
+    pub(super) fn touch(&mut self, feet: Vec3) -> super::mover::Surroundings {
         let around = self.mover.surroundings(feet);
         for volume in &self.state.volumes {
             if !around.volumes.contains(volume) {
@@ -490,7 +527,14 @@ impl Step<'_, '_> {
                 self.notes.push(Note::Entered(*volume));
             }
         }
-        self.state.volumes = around.volumes;
+        self.state.volumes.clone_from(&around.volumes);
+        around
+    }
+
+    /// Water, updrafts and volume events at the new position; water changes the mode.
+    fn surroundings(&mut self, mut feet: Vec3) -> Vec3 {
+        let p = self.params;
+        let around = self.touch(feet);
         self.state.water_surface = around.water;
         self.state.updraft = around.updraft.map(|(accel, max)| Vec2::new(accel, max));
 

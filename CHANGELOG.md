@@ -66,6 +66,16 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- Three developer tools for a person who plays, each a console line (`` ` ``) and a line of the developer menu (F10):
+  - `noclip [id=] [on=] [speed=8]` (`shards_motion::Noclip`): the body flies through the world by its input alone, with
+    no gravity, ground, wall, ladder, water or other body in its way. Forward goes along the look of a body whose yaw is
+    bound to it, `sprint` is three times faster, held `jump` and `crouch` go up and down. It still touches volumes (a
+    trigger fires) and keeps its collider. `motion.body_in_solid` leaves such a body alone.
+  - `infinite_ammo [id=] [on=]` (`shards_action::EndlessCharges`): every charge of the body is full again at the end
+    of each tick, so nothing it fires or uses runs out.
+  - `showfps [level=0|1|2]` (`shards::frames::panel`): a frame counter in the picture's corner, or a performance panel:
+    the frame against its budget with a graph of the last 120, the main world's time and the ticks' share of it, the
+    render world's time, draws, triangles, and the GPU's time pass by pass. A developer query, in no replay.
 - `EngineConfig::pipelined_rendering` (default `false`): a window keeps Bevy's render thread, so a frame costs the
   slower of update and render instead of their sum, at one more frame between the mouse and the picture. For a game
   whose render thread is its limit (one measured 14 ms a frame in a window where the two side by side are 9).

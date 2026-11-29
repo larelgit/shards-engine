@@ -185,7 +185,7 @@ pub use def::{
     Face, MovesetDef, Phase, Span, Steer, Stock, TelegraphDef, TimedEffect, Transition, WeaponDef,
 };
 pub use fighter::{
-    grant_protection, set_reaction_immunity, Armor, Charge, Charges, Cooldown, Cooldowns, Dead, Fighter, Health, Invulnerable, Knockback, Poise,
+    grant_protection, set_reaction_immunity, Armor, Charge, Charges, Cooldown, Cooldowns, Dead, EndlessCharges, Fighter, Health, Invulnerable, Knockback, Poise,
     Protection, Stamina, Team,
 };
 pub use leap::{plan_leap, LeapPlan, LeapSite};
@@ -373,6 +373,7 @@ impl Plugin for ActionPlugin {
             .register_type::<Cooldowns>()
             .register_type::<Dead>()
             .register_type::<Invulnerable>()
+            .register_type::<fighter::EndlessCharges>()
             .register_type::<Statuses>()
             .register_type::<StatusResist>()
             .register_type::<NoStatusSlow>()
@@ -426,6 +427,7 @@ impl Plugin for ActionPlugin {
         world.register_component::<Team>();
         world.register_component::<Dead>();
         world.register_component::<Invulnerable>();
+        world.register_component::<fighter::EndlessCharges>();
         world.register_component::<Downed>();
         world.register_component::<Grace>();
         app.add_content::<ActionDef>()
@@ -526,6 +528,11 @@ impl Plugin for ActionPlugin {
                     orders::steer_attack_orders.in_set(ActionSystems::PredictOrders),
                     predict::predict_actions.in_set(ActionSystems::Predict),
                 ),
+            )
+            // Dev endless ammunition (`infinite_ammo`): before anything of the tick's end reads a charge.
+            .add_systems(
+                FixedUpdate,
+                fighter::keep_charges_full.in_set(ActionSystems::Fighters).before(stance::hold_regen_during_actions),
             )
             .add_observer(fighter::hurtbox_on_collider)
             .add_observer(fighter::protect_after_reaction)

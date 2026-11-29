@@ -84,7 +84,8 @@ cargo run -p sandbox --release -- --perf reference --offscreen   # performance t
   cloud), `steam_lobbies` (the lobbies of this build with free seats; `all=true` — and the others), `steam_host`, `steam_join lobby=ID`
   or `host=ID`,
   `steam_invite friend=ID`, `achievement_unlock id=…` (host only); **developer menu and console** — `dev_menu` (the items by section, with a line
-  for each; `run=<id>` runs an item: `boss_phase_2`, `god`,
+  for each; `run=<id>` runs an item: `boss_phase_2`, `god`, `noclip` (fly through walls), `infinite_ammo`, `showfps` (the
+  frame counter; `showfps level=2` is the performance panel, drawn in a window and `--offscreen`),
   `region_check`), `console line="speed x=0.25"` (a line as for `shards act`); in the window this is F10 and `` ` ``, `open=true` shows
   the panel for `shot`. The game puts its own items in content (`*.devmenu.ron`), and a module does it with `add_dev_entry`. **Exit** — `quit`
   (`shards quit`: exit hooks run, the token and the port file are removed). Conditions for

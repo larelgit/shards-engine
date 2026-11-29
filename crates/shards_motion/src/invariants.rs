@@ -85,7 +85,7 @@ pub const BODY_IN_SOLID: &str = "voxel.body_in_solid";
 /// depenetration that pushed into the next cell. The centre is judged, not the feet, which rest on
 /// a top face.
 ///
-/// Carve-out: a body the controller did not place where it is now (`MotionState::placed` is not
+/// Carve-outs: a body that flies through the world ([`Noclip`](crate::controller::Noclip)), and a body the controller did not place where it is now (`MotionState::placed` is not
 /// its translation, or it has not been placed yet): a `teleport`, a spawn or a region change put it
 /// there this tick, and the next tick's depenetration starts from there.
 ///
@@ -101,7 +101,8 @@ pub fn body_in_solid(world: &World) -> Option<String> {
     physics.fields().next()?;
     let mut bad = Offenders::default();
     type Character = (&'static AiId, &'static Transform, &'static MotionState, &'static Collider, &'static Body);
-    with_query::<Character, With<CharacterController>, _>(world, |query| {
+    // A body that flies through the world (`noclip`) is in a wall because its developer flew it there.
+    with_query::<Character, (With<CharacterController>, Without<crate::controller::Noclip>), _>(world, |query| {
         for (id, tf, state, collider, body) in query.iter(world) {
             if *body != Body::Kinematic || state.placed != Some(tf.translation) {
                 continue;

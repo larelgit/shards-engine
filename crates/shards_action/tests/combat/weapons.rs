@@ -347,6 +347,38 @@ fn the_dev_tools_do_what_a_pickup_does() {
 }
 
 #[test]
+fn endless_ammunition_keeps_every_charge_full_until_it_is_switched_off() {
+    let mut app = app();
+    let hero = armed(&mut app, "w_sidearm", &[("sidearm", 0, 6), ("sidearm.reserve", 2, 36)]);
+    let h = id(&app, hero);
+
+    assert_eq!(
+        ok(&mut app, "infinite_ammo", json!({})),
+        format!("{h} never runs out: its charges stay full (sidearm 6, sidearm.reserve 36)")
+    );
+    assert_eq!(held(&app, hero, "sidearm"), (6, 6), "filled by the call itself");
+    for shot in 0..8 {
+        assert_eq!(ok(&mut app, "light_attack", json!({})), "ok: w_shot", "shot {shot}");
+        step(&mut app, 40);
+        assert_eq!(held(&app, hero, "sidearm"), (6, 6), "full again by the end of the tick it was spent in");
+    }
+    assert_eq!(held(&app, hero, "sidearm.reserve"), (36, 36));
+    assert_eq!(fails(&mut app, "reload", json!({})), "sidearm is already full (6/6)");
+
+    assert_eq!(ok(&mut app, "infinite_ammo", json!({"on": false})), format!("{h} spends its charges again"));
+    assert_eq!(ok(&mut app, "light_attack", json!({})), "ok: w_shot");
+    step(&mut app, 2);
+    assert_eq!(held(&app, hero, "sidearm"), (5, 6));
+
+    let unarmed = fighter(app.world_mut(), "Dummy", "hero", "heroes", Vec3::new(30.0, 0.0, 0.0), N);
+    step(&mut app, 1);
+    let u = id(&app, unarmed);
+    let why = fails(&mut app, "infinite_ammo", json!({"id": u}));
+    assert!(why.contains("has no Charges to keep full") && why.contains("give_weapon"), "{why}");
+    assert!(app.world().get::<shards_action::EndlessCharges>(unarmed).is_none(), "nothing is put on a refused body");
+}
+
+#[test]
 fn a_dead_body_switches_nothing() {
     let mut app = app();
     let hero = with_arsenal(&mut app);
