@@ -66,6 +66,20 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- Shadow maps are kept between frames, and a shadow view that is drawn runs only what a shadow map needs
+  (`shards_light::shadow_cache`, the `render` feature; any Bevy point or spot light; both on by default). Bevy 0.20 draws
+  every point and spot shadow view every frame as a root view that runs the camera's whole `Core3d` schedule. Now a
+  drawn view runs a schedule of its own with the five systems of `Core3d` that make a shadow map (the same map, bit for
+  bit), and a view nothing changed in runs nothing: the main world stamps each view with a hash of its light's place
+  and of every mesh in it (entity, transform, mesh asset and its version, a skin's joints, morph weights), and the
+  render world keeps the map while the stamp is the one it was drawn with. Every kept map is drawn again once in 30
+  frames (what only a material knows is not in the stamp); a mesh whose shadow moves by itself carries the new
+  `ShadowMoves`. `ShadowCache` has the switches (`set_on`, `set_lean`, `set_refresh`), and the dev tool
+  `shadow_cache [on=] [lean=] [refresh=] [why=]` says what was drawn and kept and, with `why=true`, which meshes
+  changed each view. In a game at 2560x1440: a hall of nine spot views that animated people keep changing, 143 frames
+  a second, then 155 (the views' own schedule); a hall of twelve views of which four change, 118, then 150. A
+  directional light's cascades and a view with `OcclusionCulling` are drawn as before. See the manual, "Lights and
+  colour grading (F13)".
 - Three developer tools for a person who plays, each a console line (`` ` ``) and a line of the developer menu (F10):
   - `noclip [id=] [on=] [speed=8]` (`shards_motion::Noclip`): the body flies through the world by its input alone, with
     no gravity, ground, wall, ladder, water or other body in its way. Forward goes along the look of a body whose yaw is
