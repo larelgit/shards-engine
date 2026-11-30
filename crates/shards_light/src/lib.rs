@@ -29,10 +29,14 @@ pub mod def;
 pub mod flicker;
 #[cfg(feature = "render")]
 mod render;
+#[cfg(feature = "render")]
+mod shadow_cache;
 mod tools;
 
 #[cfg(feature = "render")]
 pub use render::LightPicture;
+#[cfg(feature = "render")]
+pub use shadow_cache::{ShadowCache, ShadowCacheArgs, ShadowMoves, REFRESH as SHADOW_REFRESH};
 
 use ai_core::{AiAppExt, AiCamera};
 use std::collections::BTreeMap;
@@ -216,6 +220,8 @@ impl Plugin for LightPlugin {
         tools::register(app.world_mut());
         #[cfg(feature = "render")]
         render::plugin(app);
+        #[cfg(feature = "render")]
+        shadow_cache::plugin(app);
     }
 }
 
