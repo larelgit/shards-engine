@@ -66,6 +66,27 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- Bevy's GPU light clustering starts with room for a level's lamps (`shards_light`, with `render`): each view's
+  lists start at 8192 Z slices and 262144 indices in place of Bevy's 1024 and 65536. Bevy grows a list only after a
+  frame overflowed it, and in that frame and the few it takes to read the count back some lights are missing from
+  tiles of the screen (its own warning: "the scene lighting may have been corrupted for a few frames"). A level of
+  two hundred lamps overflowed the Z slices the first time many came into view together. A game that set more keeps
+  it.
+- A level can say where its rooms are, and what stands in rooms no camera sees is not drawn (`shards_level::portals`,
+  the content kind `portals`, `SIMULATION = false`: one definition per level, under the level's id, with the rooms as
+  boxes and the portals between them as boxes over each doorway, window or shaft). Bevy culls by the frustum alone,
+  so a room behind a wall was drawn, lit and shadowed in full. Each frame, for each 3D camera, the rooms seen are the
+  ones its eye is in and the ones seen through the portals in its view, room after room, each portal narrowing the
+  part of the screen the next is looked for in; a portal out of the rooms shows everything while it is in view, and
+  so does an eye in no room. A mesh that touches only unseen rooms leaves that camera's list of visible meshes (it
+  stays in the lamps' shadow views, so every shadow is as it was); a content light whose range reaches only rooms no
+  camera sees, and a baked light probe whose box touches only such rooms, are hidden. The picture is the same wherever the level's geometry is closed (a crack between two shells, or two
+  faces in one plane, can show a few pixels differently: the manual says which). In the game it was made for it draws
+  a fifth fewer triangles in a hall and hides most lamps of unseen rooms, and the frame is no shorter: that frame is
+  the shadow views, which it leaves alone. The
+  resource `RoomSight` has the switch and what each camera saw; `Plan::see` is the walk as a pure function. Tools: `portals`
+  (player scope) and `portals_set on=` (dev scope, to compare). `shards_level`'s `render` feature now turns on
+  `shards_light/render`.
 - Shadow maps are kept between frames, and a shadow view that is drawn runs only what a shadow map needs
   (`shards_light::shadow_cache`, the `render` feature; any Bevy point or spot light; both on by default). Bevy 0.20 draws
   every point and spot shadow view every frame as a root view that runs the camera's whole `Core3d` schedule. Now a

@@ -377,7 +377,7 @@ fn drawn_counts(_: &World) -> Option<BTreeMap<String, Drawn>> {
 }
 
 #[cfg(feature = "render")]
-pub(crate) use render::plugin as render_plugin;
+pub(crate) use render::{plugin as render_plugin, BakedPicture};
 
 #[cfg(feature = "render")]
 mod render {
