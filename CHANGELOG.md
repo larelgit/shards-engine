@@ -76,6 +76,21 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   - `showfps [level=0|1|2]` (`shards::frames::panel`): a frame counter in the picture's corner, or a performance panel:
     the frame against its budget with a graph of the last 120, the main world's time and the ticks' share of it, the
     render world's time, draws, triangles, and the GPU's time pass by pass. A developer query, in no replay.
+- A frame limit for a window: `graphics.fps_limit` (0, the default, is no limit; 20 to 1000, `settings_set
+  group=graphics key=fps_limit value=144`). Above 0 the window's loop sleeps in the system's wait for messages, and a
+  clock of the engine's on a thread of its own wakes it when the next frame is due (`shards::frame_limit`): the frames
+  of a machine that could draw more come evenly spaced, on a grid, so a frame a little late does not push the rest back.
+  It makes no frame faster and takes none away: for a frame longer than the gap the wake-up is already waiting, so a
+  limit the machine cannot reach costs nothing (in a game, a place the machine draws at 226 frames a second: 225 under a
+  limit of 240 or 300, and 200.0, 144.0, 90.0 and 60.0 under those; a heavier place it draws at 152: 144.0 under 144,
+  152 under 165). The sleep is before a frame's input is read. Bevy's own reactive wait is not used: on Windows, Bevy
+  0.20 makes the frame after a late one wait a whole gap more (168 frames a second under a limit of 240 where the
+  machine drew 232). Without focus the window updates 60 times a second as Bevy's does, or by the limit when it is
+  lower. `--verify --windowed` is never limited. `GraphicsSettings::frame_limit`.
+- `EngineConfig::frame_queue` (default 1, as before): how many frames a window may have waiting for the display at once
+  (wgpu's `desired_maximum_frame_latency`). 2 is Bevy's own default. Without vsync, on a game whose render thread is its
+  limit, 2 measured the same frame rate and frame time as 1 (143 frames a second either way), so it is a choice for a
+  game that runs under vsync and would rather cover a long frame than keep the mouse one frame closer.
 - `EngineConfig::pipelined_rendering` (default `false`): a window keeps Bevy's render thread, so a frame costs the
   slower of update and render instead of their sum, at one more frame between the mouse and the picture. For a game
   whose render thread is its limit (one measured 14 ms a frame in a window where the two side by side are 9).

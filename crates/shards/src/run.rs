@@ -1131,8 +1131,10 @@ mod windowed {
             eprintln!("error: {e}");
             return ExitCode::from(2);
         }
-        // Frames keep coming without focus or input (a virtual display has neither).
+        // Frames keep coming without focus or input (a virtual display has neither), and whatever frame limit the
+        // settings hold: the playback takes every frame it can get.
         app.insert_resource(bevy::winit::WinitSettings::continuous())
+            .insert_resource(crate::frame_limit::Unpaced)
             .insert_resource(Verifying {
                 end,
                 from,

@@ -50,6 +50,8 @@ pub mod coop;
 #[cfg(feature = "render")]
 mod draws;
 #[cfg(feature = "render")]
+pub mod frame_limit;
+#[cfg(feature = "render")]
 pub mod frames;
 pub mod heavy;
 pub mod modules;
