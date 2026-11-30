@@ -81,6 +81,9 @@ pub const MAX_SHADOW_LIGHTS: u32 = 64;
 /// The most shadow views the content lights may take at once ([`GraphicsSettings::shadow_views`]): 64 cube maps.
 pub const MAX_SHADOW_VIEWS: u32 = 384;
 
+/// The fewest and the most frames a second [`GraphicsSettings::fps_limit`] holds a window to.
+pub const FPS_LIMIT: (u32, u32) = (20, 1000);
+
 /// What the shadow budget of the content lights counts ([`GraphicsSettings::shadow_budget`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShadowBudget {
@@ -109,6 +112,9 @@ pub struct GraphicsSettings {
     pub fullscreen: bool,
     /// Wait for the display's refresh (no tearing) instead of drawing as fast as possible.
     pub vsync: bool,
+    /// No more than so many frames a second in a window (20 to 1000; 0, the default, is no limit): the frames start
+    /// evenly spaced, which makes none of them faster. The `shards` crate applies it ([`GraphicsSettings::frame_limit`]).
+    pub fps_limit: u32,
     /// Window size when not fullscreen: `auto` keeps the game's own, `1920x1080` sets it
     /// (logical pixels, 320x200 to 16384x16384).
     pub resolution: String,
@@ -143,6 +149,7 @@ impl Default for GraphicsSettings {
         Self {
             fullscreen: false,
             vsync: true,
+            fps_limit: 0,
             resolution: "auto".into(),
             render_scale: 1.0,
             shadows: "high".into(),
@@ -166,6 +173,14 @@ impl GraphicsSettings {
     /// `render_scale` within 0.5 to 2 (a NaN or a hand-edited 40 does no harm).
     pub fn scale(&self) -> f32 {
         if self.render_scale.is_finite() { self.render_scale.clamp(0.5, 2.0) as f32 } else { 1.0 }
+    }
+
+    /// `fps_limit` as frames a second, within 20 to 1000; 0 is no limit (a hand-edited 5 is 20).
+    pub fn frame_limit(&self) -> u32 {
+        match self.fps_limit {
+            0 => 0,
+            limit => limit.clamp(FPS_LIMIT.0, FPS_LIMIT.1),
+        }
     }
 
     /// `foliage` within 0 to 1 (a NaN keeps it all, a hand-edited 3 is all of it).
@@ -199,6 +214,12 @@ impl GraphicsSettings {
             return Err(format!(
                 "graphics.resolution `{}` is not `auto` or `<width>x<height>` (320x200 to 16384x16384), e.g. `1920x1080`",
                 self.resolution
+            ));
+        }
+        if self.fps_limit != 0 && !(FPS_LIMIT.0..=FPS_LIMIT.1).contains(&self.fps_limit) {
+            return Err(format!(
+                "graphics.fps_limit {} is out of range: use 0 (no limit) or a whole number from {} to {}",
+                self.fps_limit, FPS_LIMIT.0, FPS_LIMIT.1
             ));
         }
         range("graphics.render_scale", self.render_scale, 0.5, 2.0)?;
@@ -455,6 +476,10 @@ mod tests {
         assert_eq!(GraphicsSettings { shadow_views: 12, shadow_lights: 1, ..default() }.shadow_budget(), ShadowBudget::Views(12), "views replace lights");
         assert_eq!(GraphicsSettings { shadow_views: 5000, ..default() }.shadow_budget(), ShadowBudget::Views(384));
         assert_eq!(GraphicsSettings { shadow_views: 12, shadows: "off".into(), ..default() }.shadow_budget(), ShadowBudget::Views(0));
+        assert_eq!(GraphicsSettings::default().frame_limit(), 0, "no frame limit by default");
+        assert_eq!(GraphicsSettings { fps_limit: 144, ..default() }.frame_limit(), 144);
+        assert_eq!(GraphicsSettings { fps_limit: 5, ..default() }.frame_limit(), 20, "a hand-edited 5 is the fewest");
+        assert_eq!(GraphicsSettings { fps_limit: 5000, ..default() }.frame_limit(), 1000);
         let a = AccessibilitySettings { camera_shake: f64::NAN, fov_deg: 400.0, flashes: "strobe".into(), ..default() };
         assert_eq!((a.shake(), a.fov(), a.flash_level()), (1.0, 120.0, FlashLevel::Full));
         let audio = AudioSettings { master: 0.5, music: 0.5, ..default() };
@@ -464,6 +489,9 @@ mod tests {
 
     #[test]
     fn checks_name_the_setting_and_what_is_allowed() {
+        let bad = GraphicsSettings { fps_limit: 10, ..default() }.check().unwrap_err();
+        assert!(bad.contains("graphics.fps_limit 10") && bad.contains("0 (no limit)") && bad.contains("20 to 1000"), "{bad}");
+        assert!(GraphicsSettings { fps_limit: 0, ..default() }.check().is_ok() && GraphicsSettings { fps_limit: 144, ..default() }.check().is_ok());
         let bad = AccessibilitySettings { fov_deg: 200.0, ..default() }.check().unwrap_err();
         assert!(bad.contains("accessibility.fov_deg 200") && bad.contains("30 to 120"), "{bad}");
         let bad = AccessibilitySettings { flashes: "blink".into(), ..default() }.check().unwrap_err();

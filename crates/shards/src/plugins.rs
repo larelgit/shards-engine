@@ -274,11 +274,12 @@ fn with_window(group: PluginGroupBuilder, config: &EngineConfig) -> PluginGroupB
     // Bevy's two, and no pipelined rendering (with it the main world works on the next frame while this one is drawn,
     // which is one frame more between a mouse move and the picture). With vsync and both, a look turned 3 to 4 frames
     // after the hand moved, which a player felt as smoothing on the mouse. A game that needs the frame rate more than
-    // that frame asks for the render thread back (`EngineConfig::pipelined_rendering`): the one queued frame stays.
+    // that frame asks for the render thread back (`EngineConfig::pipelined_rendering`), and one that wants Bevy's two
+    // queued frames names them (`EngineConfig::frame_queue`).
     let window = Window {
         title: config.title.clone(),
         resolution: (width, height).into(),
-        desired_maximum_frame_latency: std::num::NonZeroU32::new(1),
+        desired_maximum_frame_latency: std::num::NonZeroU32::new(config.frame_queue.max(1)),
         ..default()
     };
     #[cfg_attr(not(feature = "render"), allow(unused_mut))]
@@ -292,6 +293,7 @@ fn with_window(group: PluginGroupBuilder, config: &EngineConfig) -> PluginGroupB
     let group = group
         .add(crate::window_icon::WindowIconPlugin)
         .add(crate::frames::FramesPlugin { budget: config.frame_budget })
+        .add(crate::frame_limit::FrameLimitPlugin)
         .add(crate::render_scale::RenderScalePlugin);
     group
 }

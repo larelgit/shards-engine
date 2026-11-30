@@ -99,6 +99,12 @@ pub struct EngineConfig {
     /// rate of update plus render. A game whose render thread is its limit sets it for the frame rate; at 144 frames
     /// a second the frame it adds is 7 ms. `--offscreen` always draws side by side.
     pub pipelined_rendering: bool,
+    /// How many frames a window may have waiting for the display at once (wgpu's `desired_maximum_frame_latency`; the
+    /// window's swapchain has one image more). 1 (the default) is the least latency: a frame is shown before the next
+    /// one is given to the GPU. 2 is Bevy's own: under `vsync` a frame that ran long is covered by the one already
+    /// waiting, and the picture is one more frame behind the mouse. Without vsync, where the render thread and not the
+    /// GPU sets the frame rate, 2 measured the same frame rate and frame time as 1. Read when the window is made.
+    pub frame_queue: u32,
     /// Where `EngineState::Loading` goes once everything is loaded: `InGame`, or `MainMenu` for a
     /// game with a main menu. Whether a run shows that menu is [`menu`](Self::menu)'s to say
     /// ([`start_state`](Self::start_state)).
@@ -331,6 +337,7 @@ impl Default for EngineConfig {
             report_perf: true,
             window: (1280, 720),
             pipelined_rendering: false,
+            frame_queue: 1,
             after_loading: EngineState::InGame,
             menu: MenuLaunch::Auto,
             loading_image: None,
