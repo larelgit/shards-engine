@@ -166,6 +166,7 @@ mod props;
 mod render;
 mod spawn;
 mod placed;
+mod portals;
 mod tools;
 
 use ai_core::AiAppExt;
@@ -179,6 +180,9 @@ pub use def::LevelDef;
 pub use library::{held_change, level_asset, request_level, LevelLibrary};
 pub use marker::{LevelMarker, MarkerKind, RequiredMarker};
 pub use placed::{PlacedLevel, PlacedLevels};
+#[cfg(feature = "render")]
+pub use portals::{InRooms, RoomSight, RoomView};
+pub use portals::{Eye, Plan, PlanPortal, PlanRoom, Portal, PortalsDef, PortalsSetArgs, RoomBox, Seen};
 pub use props::{check_level, LevelProblem, PROPERTIES};
 pub use render::LevelVisual;
 #[cfg(feature = "render")]
@@ -219,6 +223,8 @@ impl Plugin for LevelPlugin {
             // Baked light (lightmaps, light probes) of a level's picture: a kind the simulation never reads.
             .add_content::<BakedLightDef>()
             .init_resource::<BakedLight>()
+            // The rooms a camera can see (what stands in the others is not drawn): the picture's too.
+            .add_content::<PortalsDef>()
             .init_resource::<LevelLibrary>()
             .init_resource::<LevelInstances>()
             // The levels placed by id are (`PlacedLevels`): the snapshot's go back where it
@@ -254,7 +260,10 @@ impl Plugin for LevelPlugin {
         render::plugin(app);
         #[cfg(feature = "render")]
         baked::render_plugin(app);
+        #[cfg(feature = "render")]
+        portals::render_plugin(app);
         tools::register(app.world_mut());
         baked::register(app.world_mut());
+        portals::register(app.world_mut());
     }
 }

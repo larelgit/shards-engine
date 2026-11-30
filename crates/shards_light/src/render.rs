@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 
 use ai_core::display::drawn;
+use bevy::light::cluster::GlobalClusterSettings;
 use bevy::light::{PointLight, SpotLight};
 use bevy::prelude::*;
 
@@ -22,7 +23,12 @@ pub struct LightPicture {
     pub owner: Entity,
 }
 
+/// The room a view's lists of Bevy's GPU light clustering start with: its Z slices, and its indices.
+const CLUSTER_Z_SLICES: usize = 8192;
+const CLUSTER_INDICES: usize = 1 << 18;
+
 pub(crate) fn plugin(app: &mut App) {
+    app.add_systems(Startup, roomy_cluster_lists);
     app.add_systems(Update, drive_pictures.after(crate::update_state).run_if(drawn));
     // Without a GPU (a test, `--headless` with the feature on) there is no render world and nothing to clear.
     if let Some(render_app) = app.get_sub_app_mut(bevy::render::RenderApp) {
@@ -30,6 +36,31 @@ pub(crate) fn plugin(app: &mut App) {
             bevy::render::Render,
             drop_stale_shadow_views.in_set(bevy::render::RenderSystems::CreateViews).before(bevy::pbr::prepare_lights),
         );
+    }
+}
+
+/// `Startup`: the lists of Bevy's GPU light clustering start with room for a level's lamps coming into view at once.
+///
+/// Bevy 0.20 starts each view's lists small (1024 Z slices, 65536 indices) and makes them bigger only after a frame
+/// overflowed them: in that frame, and in the few it takes to read the count back from the GPU, some lights are
+/// missing from some clusters (tiles of the screen go dark), and Bevy warns that "the scene lighting may have been
+/// corrupted for a few frames". A level of a couple of hundred lamps overflows the first list the first time many of
+/// them are in view together: a door opens on a hall, the lamps of rooms that came into sight are shown at once
+/// (`shards_level::portals`). Starting bigger costs about a megabyte of buffers a view and takes those frames away. A
+/// game that set more keeps it; without GPU clustering there is nothing to set.
+fn roomy_cluster_lists(settings: Option<ResMut<GlobalClusterSettings>>) {
+    let Some(mut settings) = settings else {
+        return;
+    };
+    let Some(gpu) = settings.gpu_clustering else {
+        return;
+    };
+    if gpu.initial_z_slice_list_capacity >= CLUSTER_Z_SLICES && gpu.initial_index_list_capacity >= CLUSTER_INDICES {
+        return;
+    }
+    if let Some(gpu) = settings.gpu_clustering.as_mut() {
+        gpu.initial_z_slice_list_capacity = gpu.initial_z_slice_list_capacity.max(CLUSTER_Z_SLICES);
+        gpu.initial_index_list_capacity = gpu.initial_index_list_capacity.max(CLUSTER_INDICES);
     }
 }
 
@@ -170,6 +201,30 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use super::*;
+
+    #[test]
+    fn the_cluster_lists_start_with_room_and_a_game_that_set_more_keeps_it() {
+        use bevy::light::cluster::GlobalClusterGpuSettings;
+        let settings = |gpu: Option<(usize, usize)>| GlobalClusterSettings {
+            supports_storage_buffers: true,
+            clustered_decals_are_usable: true,
+            gpu_clustering: gpu.map(|(z, indices)| GlobalClusterGpuSettings { initial_z_slice_list_capacity: z, initial_index_list_capacity: indices }),
+            max_uniform_buffer_clusterable_objects: 204,
+            view_cluster_bindings_max_indices: 16384,
+        };
+        let after = |gpu: Option<(usize, usize)>| {
+            let mut world = World::new();
+            world.insert_resource(settings(gpu));
+            world.run_system_once(roomy_cluster_lists).unwrap();
+            world.resource::<GlobalClusterSettings>().gpu_clustering.map(|g| (g.initial_z_slice_list_capacity, g.initial_index_list_capacity))
+        };
+        // Bevy's own start; a game that asked for more of one; no GPU clustering on this machine.
+        assert_eq!(after(Some((1024, 65536))), Some((CLUSTER_Z_SLICES, CLUSTER_INDICES)));
+        assert_eq!(after(Some((1 << 20, 65536))), Some((1 << 20, CLUSTER_INDICES)));
+        assert_eq!(after(None), None);
+        // And a game without Bevy's renderer has no such settings: the system does nothing.
+        World::new().run_system_once(roomy_cluster_lists).unwrap();
+    }
 
     fn extracted() -> ExtractedPointLight {
         ExtractedPointLight {
