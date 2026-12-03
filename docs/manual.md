@@ -399,9 +399,9 @@ What the engine places from a definition is named:
 | what | name |
 |---|---|
 | a level's node (`shards_level`) | `level:<place>/<node path>`: the place is the level's label (its content id, or the file's path), `<label>#2` and on while an instance of it stands already, or the caller's (`spawn_level_named`, `spawn_level_file_named`); a path the file has twice is `<path>#2` the second time. `LevelInstance::place`; `PlacedLevel::place` (a snapshot puts a level placed by id back at its place); a reload keeps it |
-| a region tile's level (`shards::TileLevelsPlugin`) | `level:<path>@<x>,<y>/<node path>` |
+| a region tile's level (`shards::TileLevelsPlugin`) | `level:<region>@<seed>/<x>,<y>/<node path>` (`LevelSpawn::place`) |
 | an encounter's member and lock (`shards_encounter`) | `encounter:<run key>/<wave>.<group>.<index>`, `encounter:<run key>/lock`; a wave the run spawns again (after a wipe or a reset) is `<wave>@<n>`, `n` the run's count of waves spawned (`Run::spawned`), so its members get ids of their own, and so do the waves after it |
-| a region's inline tile prefab, decor, point of interest (`shards_world`) | `region:<x>,<y>/<piece>`, `region:<x>,<y>/decor`, `poi:<id>` and its prefab `poi:<id>/prefab` |
+| a region's inline tile prefab, decor, point of interest (`shards_world`) | `region:<region>@<seed>/<x>,<y>/<piece>`, `region:<region>@<seed>/<x>,<y>/decor`, `poi:<region>@<seed>/<id>` and its prefab `poi:<region>@<seed>/<id>/prefab`: the same region and seed give the same ids, another seed (`regen`) none of them |
 
 Everything else (the player a game spawns, what `spawn_prefab` spawns, combat objects) is counted, and no longer
 counts what those places spawned. A game names its own spawns the same way when it wants them to stay put: a

@@ -103,6 +103,10 @@ pub struct LevelSpawn<'a> {
     pub tile: TileId,
     /// `tile` or `room` id.
     pub tile_id: &'a str,
+    /// The name the region gives this placing of the file, `<region>@<seed>/<x>,<y>`: its nodes'
+    /// ids are made from it (`level:<place>/<node path>`), so they do not depend on the order the
+    /// tiles are placed in, and another seed's world does not take them over.
+    pub place: &'a str,
 }
 
 /// Spawns a level file's gameplay nodes as top-level, world-space entities and returns them
@@ -619,6 +623,9 @@ fn unload_kinds(world: &mut World) {
 }
 
 fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan], spawned: &mut Vec<Entity>) -> Result<(), String> {
+    // What the names of the region's entities start with ([`IdKey`]): the same region and seed name
+    // them alike, whatever was spawned before; another seed's world (a `regen`) takes none of them.
+    let named = format!("{}@{}", manifest.region, manifest.seed);
     if manifest.layout == Layout::Volume {
         // The kind's own parts first (terrain, water), then the points of interest below, as
         // tiles come before them.
@@ -662,7 +669,7 @@ fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan],
                             let tf = at(*local);
                             let tf = tf.with_rotation(tf.rotation * Quat::from_rotation_y(-yaw.to_radians()));
                             // Named by its cell and its place in the tile: its id does not hang on the tiles before it.
-                            let name = format!("region:{},{}/{k}", tile.x, tile.y);
+                            let name = format!("region:{named}/{},{}/{k}", tile.x, tile.y);
                             spawn_prefab_named(world, id, tf, None, &name).map_err(|e| format!("tile `{}` at ({}, {}): {e}", plan.id, tile.x, tile.y))?
                         }
                     };
@@ -678,7 +685,8 @@ fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan],
                         plan.id
                     ));
                 };
-                let request = LevelSpawn { path, transform: root, tile, tile_id: &plan.id };
+                let place = format!("{named}/{},{}", tile.x, tile.y);
+                let request = LevelSpawn { path, transform: root, tile, tile_id: &plan.id, place: &place };
                 let entities = spawn(world, &request).map_err(|e| format!("tile `{}`: level `{path}`: {e}", plan.id))?;
                 for entity in entities {
                     world.entity_mut(entity).insert((tile, RegionPart));
@@ -687,7 +695,7 @@ fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan],
             }
         }
         if let Some(decor) = &placed.decor {
-            let name = format!("region:{},{}/decor", tile.x, tile.y);
+            let name = format!("region:{named}/{},{}/decor", tile.x, tile.y);
             let entity = spawn_prefab_named(world, decor, root, None, &name).map_err(|e| format!("tile `{}` decor: {e}", plan.id))?;
             world.entity_mut(entity).insert((tile, RegionPart));
             spawned.push(entity);
@@ -701,14 +709,14 @@ fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan],
         let tile = TileId { x: poi.cell[0], y: poi.cell[1] };
         let tf = Transform::from_translation(poi.position());
         // Named by its id, as its prefab is: their ids do not hang on what the region spawned before them.
-        let marker = (IdKey::new(format!("poi:{}", poi.id)), AiLandmark, AiKind::new(label), Name::new(poi.id.clone()), Poi { id: poi.id.clone(), poi: poi.poi.clone() });
+        let marker = (IdKey::new(format!("poi:{named}/{}", poi.id)), AiLandmark, AiKind::new(label), Name::new(poi.id.clone()), Poi { id: poi.id.clone(), poi: poi.poi.clone() });
         let point = world.spawn((marker, tile, RegionPart, tf)).id();
         if let Some(category) = category {
             world.entity_mut(point).insert(LandmarkCategory(category));
         }
         spawned.push(point);
         if let Some(prefab) = prefab {
-            let entity = spawn_prefab_named(world, &prefab, tf, None, &format!("poi:{}/prefab", poi.id)).map_err(|e| format!("poi `{}`: {e}", poi.poi))?;
+            let entity = spawn_prefab_named(world, &prefab, tf, None, &format!("poi:{named}/{}/prefab", poi.id)).map_err(|e| format!("poi `{}`: {e}", poi.poi))?;
             world.entity_mut(entity).insert((tile, RegionPart));
             spawned.push(entity);
         }

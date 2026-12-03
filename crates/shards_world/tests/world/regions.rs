@@ -25,9 +25,11 @@ fn the_start_region_stands_before_the_game_spawns_its_hero() {
     assert_eq!(region(&app).manifest, expected, "built from what the generator makes for the world seed");
     let hero = hero(&mut app);
     let hero_id = *app.world().get::<AiId>(hero).unwrap();
+    // The region's entities are named (`poi:meadow@42/spawn.0`, ...): they take no counted id, so the hero is the first.
     let parts: Vec<AiId> =
         app.world_mut().query_filtered::<&AiId, With<RegionPart>>().iter(app.world()).copied().collect();
-    assert!(!parts.is_empty() && parts.iter().all(|id| *id < hero_id), "region ids come first: {parts:?} < {hero_id}");
+    assert!(!parts.is_empty() && parts.iter().all(|id| id.is_named()), "the region's ids are named: {parts:?}");
+    assert_eq!(hero_id, AiId(1));
     let spawn = region(&app).spawn_point(0);
     assert!(pos(&app, hero).distance(spawn) < 0.01, "the hero stands at the spawn");
     let landmarks = app.world_mut().query_filtered::<&Poi, With<AiLandmark>>().iter(app.world()).count();
