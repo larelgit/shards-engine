@@ -5,7 +5,12 @@
 //!   parent at `at` composed with the node's pose. Scale is baked into collider sizes; the
 //!   entity's own scale is 1.
 //! - **Deterministic.** Entities are spawned in the order of the file's `nodes` array, so
-//!   `AiId`s and `ColliderId`s are the same in every run, with a window or without.
+//!   `ColliderId`s are the same in every run, with a window or without.
+//! - **Named.** Every node's entity is named `level:<place>/<node path>` ([`IdKey`]): the
+//!   `AiId` it gets is made from that name, not counted, so a node added to one level (or one
+//!   level placed before another) moves no other entity's id, and no randomness keyed by one.
+//!   The place is the level's label, `label#2` for its second instance standing at once, or
+//!   the name the caller gives ([`spawn_level_named`]: a region's tile).
 //! - **All or nothing.** The whole file is read into plans first (components built,
 //!   prefabs checked); when anything is wrong nothing is spawned and the error lists every
 //!   problem with its node.
@@ -16,7 +21,7 @@
 use ai_core::prelude::*;
 use bevy::prelude::*;
 use serde_json::Value;
-use shards_content::{spawn_prefab, ContentDb};
+use shards_content::{spawn_prefab_named, ContentDb};
 use shards_light::ContentLight;
 use shards_motion::camera::GradingVolume;
 use shards_motion::{CharacterController, Collider, Mover, MoverPart, Shape, Usable, Volume};
@@ -47,6 +52,10 @@ pub struct LevelInstance {
     pub id: u32,
     /// The level's content id, or its asset path.
     pub label: String,
+    /// The place it is named by: its nodes' [`IdKey`]s are `level:<place>/<node path>`. The
+    /// label, `<label>#2` (and on) while an instance of that label stands already, or the
+    /// name the caller gave ([`spawn_level_named`]). Unique among the standing instances.
+    pub place: String,
     /// The asset path of the file.
     pub path: String,
     /// Where it was placed.
@@ -118,13 +127,36 @@ pub fn spawn_level(world: &mut World, level: &LevelAsset, at: Transform) -> Resu
 }
 
 /// [`spawn_level`] under `label` (the level's content id; `FromLevel::level`), returning
-/// the instance number and the visual root too.
+/// the instance number and the visual root too. Its place is the label, or `<label>#N` for
+/// the lowest `N` from 2 free while instances of it stand ([`LevelInstance::place`]).
 pub fn spawn_level_as(world: &mut World, level: &LevelAsset, at: Transform, label: &str) -> Result<SpawnedLevel, String> {
+    let place = free_place(world, label);
+    spawn_level_named(world, level, at, label, &place)
+}
+
+/// [`spawn_level_as`] at the place `place`: its nodes are named `level:<place>/<node path>`
+/// ([`IdKey`]), so their ids are made from that. For a caller that places one file many times
+/// and knows each placing by a name of its own (a region's tile by its cell). A place another
+/// standing instance has is refused: two entities would ask for one id.
+pub fn spawn_level_named(world: &mut World, level: &LevelAsset, at: Transform, label: &str, place: &str) -> Result<SpawnedLevel, String> {
+    if let Some(other) = world.get_resource::<LevelInstances>().and_then(|i| i.list.iter().find(|i| i.place == place)) {
+        return Err(format!("the place `{place}` is level instance {}'s (`{}`); name this one another way", other.id, other.label));
+    }
     // It builds the simulation's world: what it reads is the simulation's ([`ai_core::SimScope`]).
     let _sim = ai_core::scope::open(world);
     let plans = prepare(world, level)?;
     let instance = world.get_resource_or_init::<LevelCounter>().next_id();
-    place(world, level, &plans, at, label, instance)
+    place_level(world, level, &plans, at, label, place, instance)
+}
+
+/// The place an instance of `label` is named by: the label while none stands under it, else
+/// `<label>#N` for the lowest `N` from 2 that none does.
+fn free_place(world: &World, label: &str) -> String {
+    let taken = |place: &str| world.get_resource::<LevelInstances>().is_some_and(|i| i.list.iter().any(|i| i.place == place));
+    if !taken(label) {
+        return label.to_owned();
+    }
+    (2..).map(|n| format!("{label}#{n}")).find(|place| !taken(place)).expect("a free number")
 }
 
 /// Despawns every entity of `instance` (and its visual root). Returns how many gameplay
@@ -170,7 +202,7 @@ pub fn reload_level(world: &mut World, instance: u32) -> Result<usize, String> {
     check_poses(&level, &plans, old.at)?;
     despawn_instance(world, instance);
     let first_collider = crate::placed::next_collider(world);
-    let spawned = place(world, &level, &plans, old.at, &old.label, instance)?;
+    let spawned = place_level(world, &level, &plans, old.at, &old.label, &old.place, instance)?;
     crate::placed::reloaded(world, instance, first_collider);
     Ok(spawned.entities.len())
 }
@@ -213,14 +245,23 @@ fn check_poses(level: &LevelAsset, plans: &[NodePlan], at: Transform) -> Result<
     Ok(())
 }
 
-fn place(world: &mut World, level: &LevelAsset, plans: &[NodePlan], at: Transform, label: &str, instance: u32) -> Result<SpawnedLevel, String> {
+fn place_level(
+    world: &mut World,
+    level: &LevelAsset,
+    plans: &[NodePlan],
+    at: Transform,
+    label: &str,
+    place: &str,
+    instance: u32,
+) -> Result<SpawnedLevel, String> {
     let at_matrix = at.to_matrix();
     let worlds: Vec<Mat4> = level.nodes.iter().map(|node| at_matrix * node.world).collect();
     let app_registry = world.resource::<AppTypeRegistry>().clone();
     let mut entities = Vec::new();
     let mut spawned = Vec::new();
-    for plan in plans.iter().filter(|p| p.spawns()) {
-        match spawn_node(world, &app_registry, level, &worlds, plan, label, instance) {
+    let names = node_names(level, plans, place);
+    for (plan, name) in plans.iter().filter(|p| p.spawns()).zip(names) {
+        match spawn_node(world, &app_registry, level, &worlds, plan, label, instance, name) {
             Ok(entity) => {
                 entities.push(entity);
                 spawned.push((plan.node, entity));
@@ -237,10 +278,34 @@ fn place(world: &mut World, level: &LevelAsset, plans: &[NodePlan], at: Transfor
     let visual = crate::render::spawn_visual(world, &level.path, level.scene.unwrap_or(0), at, instance);
     let mut instances = world.get_resource_or_init::<LevelInstances>();
     let position = instances.list.partition_point(|i| i.id < instance);
-    instances.list.insert(position, LevelInstance { id: instance, label: label.to_owned(), path: level.path.clone(), at, visual });
+    instances.list.insert(
+        position,
+        LevelInstance { id: instance, label: label.to_owned(), place: place.to_owned(), path: level.path.clone(), at, visual },
+    );
     Ok(SpawnedLevel { instance, entities, visual })
 }
 
+/// The names ([`IdKey`]) of the nodes that spawn, in their order: `level:<place>/<node path>`.
+/// A path the file has twice (glTF does not forbid it; Blender's names are unique) is
+/// `<path>#2` the second time, and so on.
+fn node_names(level: &LevelAsset, plans: &[NodePlan], place: &str) -> Vec<IdKey> {
+    let mut seen: std::collections::BTreeMap<&str, u32> = std::collections::BTreeMap::new();
+    plans
+        .iter()
+        .filter(|p| p.spawns())
+        .map(|plan| {
+            let path = level.nodes[plan.node].path.as_str();
+            let count = seen.entry(path).or_insert(0);
+            *count += 1;
+            match *count {
+                1 => IdKey(format!("level:{place}/{path}")),
+                n => IdKey(format!("level:{place}/{path}#{n}")),
+            }
+        })
+        .collect()
+}
+
+#[allow(clippy::too_many_arguments)]
 fn spawn_node(
     world: &mut World,
     app_registry: &AppTypeRegistry,
@@ -249,16 +314,18 @@ fn spawn_node(
     plan: &NodePlan,
     label: &str,
     instance: u32,
+    name: IdKey,
 ) -> Result<Entity, String> {
     let node = &level.nodes[plan.node];
     let (scale, rotation, translation) = node_pose(worlds[plan.node], &node.path)?;
     // Scale is in the collider's size; the entity itself is unscaled.
     let transform = Transform { translation, rotation, scale: Vec3::ONE };
 
+    // Named before anything brings an `AiId`: the id is made from the name as it is assigned.
     let entity = match &plan.prefab {
-        Some(prefab) => spawn_prefab(world, &prefab.id, transform, Some(&Value::Object(prefab.overrides.clone())))
+        Some(prefab) => spawn_prefab_named(world, &prefab.id, transform, Some(&Value::Object(prefab.overrides.clone())), &name.0)
             .map_err(|why| format!("node `{}`: {why}", node.path))?,
-        None => world.spawn_empty().id(),
+        None => world.spawn(name).id(),
     };
     let link = plan.marker.as_ref().and_then(|m| m.link.as_ref()).and_then(|target| {
         let found = level.nodes.iter().position(|n| n.name == *target)?;

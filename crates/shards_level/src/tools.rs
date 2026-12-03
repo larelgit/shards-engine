@@ -17,7 +17,7 @@ use crate::library::{held_change, level_asset};
 use crate::marker::{LevelMarker, MarkerKind};
 use crate::placed::PlacedLevels;
 use crate::props::check_level;
-use crate::spawn::{despawn_level, reload_level, spawn_level_as, FromLevel, LevelInstances, SpawnedLevel};
+use crate::spawn::{despawn_level, reload_level, spawn_level_as, spawn_level_named, FromLevel, LevelInstances, SpawnedLevel};
 
 pub(crate) fn register(world: &mut World) {
     register_tool(world, "level_info", Scope::Player, ToolKind::Query, level_info);
@@ -69,11 +69,21 @@ pub(crate) fn def_of(world: &World, id: &str) -> Result<LevelDef, String> {
 /// spawned again (each spawn is an instance). It is placed by id ([`PlacedLevels`](crate::PlacedLevels)):
 /// a snapshot taken while it stands places it again where the snapshot is loaded.
 pub fn spawn_level_by_id(world: &mut World, id: &str, at: Option<Transform>) -> Result<SpawnedLevel, String> {
+    spawn_level_by_id_at(world, id, at, None)
+}
+
+/// [`spawn_level_by_id`] at the place `place` when one is given (a snapshot puts a level back
+/// at the place it had), else the label's free one.
+pub(crate) fn spawn_level_by_id_at(world: &mut World, id: &str, at: Option<Transform>, place: Option<&str>) -> Result<SpawnedLevel, String> {
     let def = def_of(world, id)?;
     let at = at.unwrap_or_else(|| Transform::from_translation(def.at));
     let first_collider = crate::placed::next_collider(world);
-    let spawned = spawn_level_file(world, &def.file, at, id)?;
-    crate::placed::record(world, spawned.instance, id, at, first_collider);
+    let spawned = match place {
+        Some(place) => spawn_level_file_named(world, &def.file, at, id, place)?,
+        None => spawn_level_file(world, &def.file, at, id)?,
+    };
+    let place = world.resource::<LevelInstances>().get(spawned.instance).map(|i| i.place.clone()).unwrap_or_default();
+    crate::placed::record(world, spawned.instance, id, at, first_collider, place);
     Ok(spawned)
 }
 
@@ -85,6 +95,16 @@ pub fn spawn_level_file(world: &mut World, path: &str, at: Transform, label: &st
     }
     let level = level_asset(world, path)?.clone();
     spawn_level_as(world, &level, at, label)
+}
+
+/// [`spawn_level_file`] at the place `place` ([`spawn_level_named`]): its nodes' ids are made
+/// from `level:<place>/<node path>`. A region names each tile's level by its cell.
+pub fn spawn_level_file_named(world: &mut World, path: &str, at: Transform, label: &str, place: &str) -> Result<SpawnedLevel, String> {
+    if let Some(refusal) = held_change(world, path) {
+        return Err(refusal);
+    }
+    let level = level_asset(world, path)?.clone();
+    spawn_level_named(world, &level, at, label, place)
 }
 
 /// Spawn a level (content kind `level`, a glTF file from Blender): its objects become

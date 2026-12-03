@@ -80,6 +80,11 @@ pub struct Run {
     /// pack that stayed through a reset or a pull-back is not a reason to begin again: only a
     /// start condition, or a member hunting a standing participant, is.
     pub begun: bool,
+    /// Waves this run has spawned, a wave spawned again (after a wipe, a reset) included. Its
+    /// members' names ([`IdKey`](ai_core::IdKey)) carry it once a wave was spawned again, so a
+    /// respawned wave gets ids of its own and no id is handed out twice (`spawn`).
+    #[reflect(default)]
+    pub spawned: u32,
 }
 
 /// One member of a run, or an add the game adopted.

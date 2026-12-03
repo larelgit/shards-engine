@@ -15,7 +15,7 @@ use ai_core::journal::{self, JournalKind};
 use ai_core::{AiId, AiIndex};
 use bevy::prelude::*;
 use shards_action::{reset_poise, Dead, Healed, Health};
-use shards_content::{spawn_prefab, ContentDb};
+use shards_content::{spawn_prefab_named, ContentDb};
 use shards_core::Intent;
 use shards_motion::{ColliderId, MotionState, Volume, VolumeKind};
 use shards_npc::{force_state, Home, NpcBrain};
@@ -477,7 +477,8 @@ fn reconcile_lock(world: &mut World, run: &mut Run, def: &EncounterDef) {
     if want && have.is_none() {
         let Some(prefab) = &def.lock else { return };
         let at = Transform::from_translation(run.at).with_rotation(Quat::from_rotation_y(run.yaw));
-        let id = spawn_prefab(world, prefab, at, None).ok().and_then(|e| {
+        // Named by its run: its id is the same however many entities came before it.
+        let id = spawn_prefab_named(world, prefab, at, None, &format!("encounter:{}/lock", run.key)).ok().and_then(|e| {
             let id = world.get::<AiId>(e).copied().filter(|id| id.0 != 0);
             if id.is_some() {
                 world.entity_mut(e).insert(RegionPart);

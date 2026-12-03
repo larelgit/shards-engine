@@ -27,11 +27,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ai_core::journal::{self, JournalKind};
-use ai_core::{AiId, AiKind, AiLandmark, AiPlayer, AiReplay, LandmarkCategory, SimGate, SimSeed, Snapshot};
+use ai_core::{AiId, AiKind, AiLandmark, AiPlayer, AiReplay, IdKey, LandmarkCategory, SimGate, SimSeed, Snapshot};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 use shards_content::prefab::check_prefab;
-use shards_content::{spawn_prefab, ContentDb};
+use shards_content::{spawn_prefab_named, ContentDb};
 use shards_core::{loading_statuses, seed_ready, EngineState, Intent, LoadStatus, PlayerId};
 use shards_motion::{Collider, ColliderId, ColliderIds, CollisionLayers, LayerMask, PhysicsWorld, QueryFilter, Shape, Volume};
 
@@ -641,7 +641,7 @@ fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan],
         match &plan.geometry {
             TileGeometry::None => {}
             TileGeometry::Inline(pieces) => {
-                for piece in pieces {
+                for (k, piece) in pieces.iter().enumerate() {
                     let entity = match piece {
                         TilePiece::Box { min, max } => {
                             let half = (*max - *min) * 0.5;
@@ -661,7 +661,9 @@ fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan],
                         TilePiece::Prefab { id, at: local, yaw } => {
                             let tf = at(*local);
                             let tf = tf.with_rotation(tf.rotation * Quat::from_rotation_y(-yaw.to_radians()));
-                            spawn_prefab(world, id, tf, None).map_err(|e| format!("tile `{}` at ({}, {}): {e}", plan.id, tile.x, tile.y))?
+                            // Named by its cell and its place in the tile: its id does not hang on the tiles before it.
+                            let name = format!("region:{},{}/{k}", tile.x, tile.y);
+                            spawn_prefab_named(world, id, tf, None, &name).map_err(|e| format!("tile `{}` at ({}, {}): {e}", plan.id, tile.x, tile.y))?
                         }
                     };
                     world.entity_mut(entity).insert((tile, RegionPart));
@@ -685,7 +687,8 @@ fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan],
             }
         }
         if let Some(decor) = &placed.decor {
-            let entity = spawn_prefab(world, decor, root, None).map_err(|e| format!("tile `{}` decor: {e}", plan.id))?;
+            let name = format!("region:{},{}/decor", tile.x, tile.y);
+            let entity = spawn_prefab_named(world, decor, root, None, &name).map_err(|e| format!("tile `{}` decor: {e}", plan.id))?;
             world.entity_mut(entity).insert((tile, RegionPart));
             spawned.push(entity);
         }
@@ -697,14 +700,15 @@ fn spawn_parts(world: &mut World, manifest: &RegionManifest, plans: &[TilePlan],
         };
         let tile = TileId { x: poi.cell[0], y: poi.cell[1] };
         let tf = Transform::from_translation(poi.position());
-        let marker = (AiLandmark, AiKind::new(label), Name::new(poi.id.clone()), Poi { id: poi.id.clone(), poi: poi.poi.clone() });
+        // Named by its id, as its prefab is: their ids do not hang on what the region spawned before them.
+        let marker = (IdKey::new(format!("poi:{}", poi.id)), AiLandmark, AiKind::new(label), Name::new(poi.id.clone()), Poi { id: poi.id.clone(), poi: poi.poi.clone() });
         let point = world.spawn((marker, tile, RegionPart, tf)).id();
         if let Some(category) = category {
             world.entity_mut(point).insert(LandmarkCategory(category));
         }
         spawned.push(point);
         if let Some(prefab) = prefab {
-            let entity = spawn_prefab(world, &prefab, tf, None).map_err(|e| format!("poi `{}`: {e}", poi.poi))?;
+            let entity = spawn_prefab_named(world, &prefab, tf, None, &format!("poi:{}/prefab", poi.id)).map_err(|e| format!("poi `{}`: {e}", poi.poi))?;
             world.entity_mut(entity).insert((tile, RegionPart));
             spawned.push(entity);
         }

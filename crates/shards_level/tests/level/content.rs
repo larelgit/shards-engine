@@ -223,7 +223,9 @@ fn the_ai_sees_a_spawned_level() {
     app.world_mut().spawn((Name::new("Hero"), ai_core::AiKind::new("Hero"), AiPlayer, controller, intent, transform));
     step(&mut app, 2);
     let seen = ok(&mut app, "observe", json!({}));
-    assert!(seen.contains("LANDMARKS  e2 Shrine 13.0m N"), "{seen}");
+    // Its entities' ids are made from their names, `level:<level id>/<node path>`.
+    let shrine = ai_core::AiId::named("level:arena/Shrine");
+    assert!(seen.contains(&format!("LANDMARKS  {shrine} Shrine 13.0m N")), "{seen}");
     // The line says what the marker is once: `SpawnPoint "start"`, not again as `spawn "start"`.
     let start = seen.lines().find(|l| l.contains("SpawnPoint")).expect("the spawn point");
     assert!(start.contains("SpawnPoint \"start\"") && !start.contains("spawn \"start\""), "{start}");

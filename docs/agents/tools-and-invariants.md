@@ -19,7 +19,10 @@ Read this when you add a tool, an invariant, a describer, or touch `AiId` or `Ai
   the describe functions (`register_ai_component`, `register_ai_describer`, and `register_ai_world_describer` for a fragment that needs the world around the entity: `finishable by e5`).
 - The engine assigns `AiId`. Do not write it in place (`get_mut`, `set`, BRP `world.mutate_components`):
   the "id → entity" index is kept by the `on_insert` and `on_discard` hooks. Inserting a new `AiId` renumbers
-  the entity, and the old id gets a tombstone `renumbered to eN`.
+  the entity, and the old id gets a tombstone `renumbered to eN`. An entity that carries an `IdKey` when its id
+  is assigned gets a named id (nine digits, made from the name: `AiId::named`), any other one the next counted
+  id; a test or a scenario names a named entity by its name (an id argument takes it: `target=level:use/Lever`,
+  `AiId::named` in Rust), never by a number copied from a run ([determinism.md](determinism.md)).
 - Encounters (`shards_encounter`): the tools are `encounters`, `encounter key=K`, `encounter_start key=K [wave=N]`, `encounter_clear key=K` and `encounter_reset key=K|all
   [forget=true]`; the conditions `encounter_active`, `encounter_between`, `encounter_wiped`, `encounter_won` and the NPC condition
   `encounter_returning`; the engine rules `encounter.members_tracked`, `encounter.state_sane` and `encounter.lock_matches`. A prefab a run counts

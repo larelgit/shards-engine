@@ -145,8 +145,9 @@ pub fn facts(world: &World, entity: Entity) -> Option<EntityFacts> {
 /// `Transform` and `Name`.
 pub fn is_gameplay_type(type_path: &str) -> bool {
     const KEEP: [&str; 2] = ["bevy_transform::components::transform::Transform", "bevy_ecs::name::Name"];
-    const HIDE: [&str; 5] = [
+    const HIDE: [&str; 6] = [
         "ai_core::id::AiId",
+        "ai_core::id::IdKey",
         "ai_core::id::AiVisible",
         "ai_core::id::AiLandmark",
         "ai_core::id::LandmarkCategory",

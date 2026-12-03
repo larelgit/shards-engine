@@ -255,3 +255,31 @@ fn the_spawn_leaves_the_state_of_the_run_to_the_machine() {
     step(&mut app, 2);
     assert_eq!((run(&app, &key).wave, state(&app, &key)), (1, RunState::Armed), "a placed wave stands from the run's making");
 }
+
+#[test]
+fn a_members_id_is_made_from_its_place_in_the_definition_not_from_what_came_before() {
+    let spawned = |extra: usize| {
+        let mut app = app(1);
+        let _p0 = player(&mut app, 0, FAR);
+        // Entities with counted ids spawned before the run, as a bolt fired more would be.
+        for _ in 0..extra {
+            app.world_mut().spawn(AiVisible);
+        }
+        let key = place(&mut app, "overridden", "o", Vec3::ZERO);
+        step(&mut app, 2);
+        start_manual(&mut app, &key);
+        let mut ids: Vec<(AiId, Vec3)> = members(&app, &key).into_iter().map(|(id, e)| (id, pos(&app, e))).collect();
+        ids.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
+        (key, ids)
+    };
+    let (key, none) = spawned(0);
+    let (_, five) = spawned(5);
+    assert_eq!(none, five, "the same members with the same ids and places");
+    assert_eq!(none.len(), 4);
+    assert!(none.iter().all(|(id, _)| id.is_named()), "{none:?}");
+    // Wave 1's groups, each member by its index in its group.
+    let names: std::collections::BTreeSet<AiId> = none.iter().map(|(id, _)| *id).collect();
+    let expected: std::collections::BTreeSet<AiId> =
+        (0..4).map(|g| AiId::named(&format!("encounter:{key}/1.{g}.0"))).collect();
+    assert_eq!(names, expected, "one member in each of the four groups");
+}

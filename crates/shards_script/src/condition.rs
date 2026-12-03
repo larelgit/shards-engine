@@ -31,7 +31,8 @@ pub fn parse_condition(s: &str) -> Result<Value, String> {
             json!({"near": {"a": loose_value(a), "b": loose_value(b), "meters": meters}})
         }
         "field" => {
-            let (id, expr) = rest.split_once(':').ok_or("field:ID:Component.path<N")?;
+            // The last colon: an id may be a name with colons of its own (`level:hub/Gate`).
+            let (id, expr) = rest.rsplit_once(':').ok_or("field:ID:Component.path<N")?;
             let (lhs, op, rhs) = if let Some((l, r)) = expr.split_once('<') {
                 (l, "below", r)
             } else if let Some((l, r)) = expr.split_once('>') {
@@ -65,6 +66,10 @@ mod tests {
         assert_eq!(
             parse_condition("field:e5:Stamina.current>10").unwrap(),
             json!({"field": {"id": "e5", "component": "Stamina", "path": "current", "above": 10.0}})
+        );
+        assert_eq!(
+            parse_condition("field:level:hub/Gate:Health.current<5").unwrap(),
+            json!({"field": {"id": "level:hub/Gate", "component": "Health", "path": "current", "below": 5.0}})
         );
         assert_eq!(parse_condition(r#"{"gone": 3}"#).unwrap(), json!({"gone": 3}));
         assert_eq!(parse_condition("warning").unwrap(), json!("warning"));

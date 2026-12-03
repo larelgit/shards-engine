@@ -39,7 +39,7 @@ fn fingerprint_hash(app: &mut App) -> u64 {
 /// numbering and the physics shapes, so it is the same in a headless build
 /// (`cargo test -p shards_level`) and with the `render` feature (`cargo test --workspace`):
 /// both check this value. (Update it when the arena or the numbering changes on purpose.)
-const ARENA_FINGERPRINT: u64 = 17602491870142193101;
+const ARENA_FINGERPRINT: u64 = 15874423171788735808;
 
 #[test]
 fn the_arena_spawns_the_same_world_in_every_build() {
@@ -58,12 +58,12 @@ fn entities_come_in_file_order_with_the_same_ids_every_time() {
     assert_eq!(fa.len(), 18, "the arena has 18 nodes with something for gameplay:\n{fa:#?}");
     assert!(fa[0].starts_with("Floor "), "{}", fa[0]);
 
-    // AiIds count up through the visible ones in file order.
+    // The visible ones' AiIds are made from their names (`level:<label>/<node path>`).
     let nodes = by_node(&mut a);
-    let id = |path: &str| a.world().get::<AiId>(nodes[path]).unwrap().0;
-    let visible = ["Markers/Spawns/PlayerStart", "Shrine", "GoalPad", "Guard.001", "Gate", "BanditCamp"];
-    let ids: Vec<u32> = visible.iter().map(|p| id(p)).collect();
-    assert!(ids.windows(2).all(|w| w[0] < w[1]), "{ids:?}");
+    let id = |path: &str| *a.world().get::<AiId>(nodes[path]).unwrap();
+    for path in ["Markers/Spawns/PlayerStart", "Shrine", "GoalPad", "Guard.001", "Gate", "BanditCamp"] {
+        assert_eq!(id(path), AiId::named(&format!("level:arena.gltf/{path}")), "{path}");
+    }
 }
 
 #[test]
@@ -364,5 +364,112 @@ fn a_level_goes_in_its_file_order_whatever_order_the_world_lists_it_in() {
     let instance = app.world().resource::<LevelInstances>().iter().next().unwrap().id;
     despawn_level(app.world_mut(), instance);
     let buried: Vec<u32> = app.world().resource::<ai_core::AiIndex>().graveyard().map(|t| t.id.0).skip(before.len()).collect();
-    assert_eq!(buried, [1, 2, 3, 4, 5, 6], "the visible nodes of the arena, in file order");
+    let in_file_order: Vec<u32> = ["Markers/Spawns/PlayerStart", "Shrine", "GoalPad", "Guard.001", "Gate", "BanditCamp"]
+        .iter()
+        .map(|path| AiId::named(&format!("level:arena.gltf/{path}")).0)
+        .collect();
+    assert_eq!(buried, in_file_order, "the visible nodes of the arena, in file order");
+}
+
+/// Landmarks (each gets an `AiId`) named `names`, in that order, one metre apart.
+fn landmarks(names: &[&str]) -> crate::gltf::Gltf {
+    let mut g = crate::gltf::Gltf::new();
+    for (k, name) in names.iter().enumerate() {
+        g.root(NodeSpec::new(name).at([k as f32, 0.0, 0.0]).props(json!({"marker": "landmark", "name": name})));
+    }
+    g
+}
+
+/// The `AiId` of each spawned level entity, by its node's path.
+fn ids_by_node(app: &mut App) -> std::collections::BTreeMap<String, AiId> {
+    let world = app.world_mut();
+    world.query::<(&FromLevel, &AiId)>().iter(world).map(|(from, id)| (from.node.clone(), *id)).collect()
+}
+
+#[test]
+fn a_nodes_id_is_made_from_its_name_and_moves_with_nothing_spawned_before_it() {
+    let mut before = app();
+    spawn(&mut before, &landmarks(&["Door", "Lever"])).unwrap();
+    let ids = ids_by_node(&mut before);
+    assert_eq!(ids["Door"], AiId::named("level:test.gltf/Door"));
+    assert_eq!(ids["Lever"], AiId::named("level:test.gltf/Lever"));
+    assert!(ids.values().all(|id| id.is_named()), "{ids:?}");
+
+    // A node added before them, and an entity with a counted id spawned before the level: theirs stay.
+    let mut after = app();
+    let counted = after.world_mut().spawn(ai_core::AiVisible).id();
+    spawn(&mut after, &landmarks(&["Crate", "Door", "Lever"])).unwrap();
+    let now = ids_by_node(&mut after);
+    assert_eq!((now["Door"], now["Lever"]), (ids["Door"], ids["Lever"]));
+    assert_eq!(after.world().get::<AiId>(counted), Some(&AiId(1)));
+    let next = after.world_mut().spawn(ai_core::AiVisible).id();
+    assert_eq!(after.world().get::<AiId>(next), Some(&AiId(2)), "the level's ids move no counter");
+}
+
+#[test]
+fn levels_placed_in_another_order_keep_their_ids() {
+    let (hub, tunnels) = (read(&landmarks(&["Door"])), read(&landmarks(&["Door", "Valve"])));
+    let mut first = app();
+    shards_level::spawn_level_as(first.world_mut(), &hub, Transform::default(), "hub").unwrap();
+    shards_level::spawn_level_as(first.world_mut(), &tunnels, Transform::from_xyz(50.0, 0.0, 0.0), "tunnels").unwrap();
+    let mut second = app();
+    shards_level::spawn_level_as(second.world_mut(), &tunnels, Transform::from_xyz(50.0, 0.0, 0.0), "tunnels").unwrap();
+    shards_level::spawn_level_as(second.world_mut(), &hub, Transform::default(), "hub").unwrap();
+
+    let ids = |app: &mut App| {
+        let world = app.world_mut();
+        let mut found: Vec<(String, String, AiId)> =
+            world.query::<(&FromLevel, &AiId)>().iter(world).map(|(from, id)| (from.level.clone(), from.node.clone(), *id)).collect();
+        found.sort();
+        found
+    };
+    let placed = ids(&mut first);
+    assert_eq!(placed, ids(&mut second));
+    assert_eq!(placed[0], ("hub".to_owned(), "Door".to_owned(), AiId::named("level:hub/Door")));
+    assert_eq!(placed[1], ("tunnels".to_owned(), "Door".to_owned(), AiId::named("level:tunnels/Door")));
+}
+
+#[test]
+fn a_second_instance_takes_the_next_place_and_a_place_comes_back_with_its_ids() {
+    let mut app = app();
+    let level = read(&landmarks(&["Door"]));
+    let a = shards_level::spawn_level_as(app.world_mut(), &level, Transform::default(), "room").unwrap();
+    let b = shards_level::spawn_level_as(app.world_mut(), &level, Transform::from_xyz(20.0, 0.0, 0.0), "room").unwrap();
+    let id = |app: &App, e: Entity| *app.world().get::<AiId>(e).unwrap();
+    assert_eq!(id(&app, a.entities[0]), AiId::named("level:room/Door"));
+    assert_eq!(id(&app, b.entities[0]), AiId::named("level:room#2/Door"));
+    let places: Vec<String> = app.world().resource::<LevelInstances>().iter().map(|i| i.place.clone()).collect();
+    assert_eq!(places, ["room", "room#2"]);
+
+    // The first place is free again: the next instance takes it, and with it the ids it had.
+    despawn_level(app.world_mut(), a.instance);
+    let c = shards_level::spawn_level_as(app.world_mut(), &level, Transform::default(), "room").unwrap();
+    assert_eq!(id(&app, c.entities[0]), AiId::named("level:room/Door"));
+
+    // A place another instance stands at is refused: two entities would ask for one id.
+    let err = shards_level::spawn_level_named(app.world_mut(), &level, Transform::default(), "room", "room#2").unwrap_err();
+    assert!(err.contains("the place `room#2` is level instance 2's"), "{err}");
+    let own = shards_level::spawn_level_named(app.world_mut(), &level, Transform::default(), "room", "east wing").unwrap();
+    assert_eq!(id(&app, own.entities[0]), AiId::named("level:east wing/Door"));
+}
+
+#[test]
+fn a_path_the_file_has_twice_is_numbered() {
+    let mut app = app();
+    spawn(&mut app, &landmarks(&["Door", "Door"])).unwrap();
+    let world = app.world_mut();
+    let mut ids: Vec<(u32, AiId)> = world.query::<(&FromLevel, &AiId)>().iter(world).map(|(from, id)| (from.index, *id)).collect();
+    ids.sort();
+    assert_eq!(ids.iter().map(|(_, id)| *id).collect::<Vec<_>>(), [AiId::named("level:test.gltf/Door"), AiId::named("level:test.gltf/Door#2")]);
+}
+
+#[test]
+fn a_reload_keeps_the_place_and_the_ids() {
+    let mut app = app();
+    spawn_arena(&mut app);
+    let before = ids_by_node(&mut app);
+    let instance = app.world().resource::<LevelInstances>().iter().next().unwrap().id;
+    assert_eq!(shards_level::reload_level(app.world_mut(), instance), Ok(18));
+    assert_eq!(ids_by_node(&mut app), before);
+    assert_eq!(app.world().resource::<LevelInstances>().get(instance).map(|i| i.place.as_str()), Some("arena.gltf"));
 }

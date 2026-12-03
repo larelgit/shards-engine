@@ -66,6 +66,22 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- Named ids: an entity's `AiId`, and so the randomness keyed by it (`SimRng::stream`), can follow its name instead of
+  how many entities were spawned before it (`ai_core::IdKey`, `AiId::named`, `ai_core::NAMED_IDS`). An entity that
+  carries an `IdKey` when its id is assigned gets an id made from the name (FNV-1a into `e100000000`..`e999999999`,
+  nine digits, so it is told from a counted one at a glance); one without gets the next counted id as before. Named
+  ids move no counter, a snapshot restores them as it restores any id, and a co-op client (which has a local range)
+  hands out its own ids and leaves names to the host. Two names that hash alike: the second gets the next free id,
+  with a warning. `shards_content::spawn_prefab_named` spawns a prefab under a name. The engine names what it places
+  from a definition: a level's nodes are `level:<place>/<node path>` (the place is the level's label, `<label>#2`
+  and on for a second instance standing at once, a region tile's level `<path>@<x>,<y>`, or the caller's:
+  `spawn_level_named`, `spawn_level_file_named`; `LevelInstance::place`, `PlacedLevel::place`, so a snapshot puts a
+  placed level back at its place), an encounter's members `encounter:<run key>/<wave>.<group>.<index>` (a wave the
+  run spawns again `<wave>@<n>`, `Run::spawned`, so no id is handed out twice) and its lock
+  `encounter:<run key>/lock`, a region's inline tile prefabs `region:<x>,<y>/<piece>` and decor
+  `region:<x>,<y>/decor`, and its points of interest `poi:<id>` (their prefabs `poi:<id>/prefab`). A node added to a
+  level, a level placed before another, or a bolt fired more before a fight no longer moves the ids of the other
+  levels' entities or of a fight's monsters, nor what they roll.
 - Bevy's GPU light clustering starts with room for a level's lamps (`shards_light`, with `render`): each view's
   lists start at 8192 Z slices and 262144 indices in place of Bevy's 1024 and 65536. Bevy grows a list only after a
   frame overflowed it, and in that frame and the few it takes to read the count back some lights are missing from
@@ -536,7 +552,17 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 - `npc_navmesh.scenario` waits on the event it means everywhere (the return home waits for `home → idle` instead of a fixed 900 ticks) and states the measured timings; it passes from every start tick tried (live and in-process, `npc_navmesh_passes_from_any_start_tick`). Its reference replay `tests/replays/npc_navmesh.json` is recorded again (shorter: only the scenario changed, no gameplay).
 
 ### Changed
-
+- The ids of what a level, an encounter or a region places changed (they are named now, see "Added"): the
+  reference replays were recorded again, and a game's must be too. A test or a scenario that named such an entity by a
+  counted id (`e26`) names it by its new one or, better, finds it by name. The counted ids of everything else (the
+  hero a game spawns first is still `e1`) no longer count what those places spawn, so they come lower. A level
+  placed again (a reload, a chapter built afresh) gets the ids it had: its entities are the same nodes.
+- An id argument takes a name for the id it makes (`AiId::parse`: a text with a colon), so a tool call, a scenario
+  (`act interact target=level:use/Lever`, `expect field level:use/Lever …`, `session --subject`) or the CLI names an
+  entity by what it is; the scenario condition `field:` splits its id off at the last colon for it.
+- Breaking: `LevelInstance` and `PlacedLevel` gained `place`, and `shards_encounter::Run` gained `spawned` (a
+  struct literal that names every field needs them; a snapshot without them reads: a placed level takes its label's
+  free place, a run counts from 0).
 - Breaking: `shards::audio::LineVoice::voice` is an `Option<u64>` (`None` for a line the game said with `subtitles::say`), and
   `SoundDef` gained `shown` (a struct literal that names every field needs `shown: None`).
 - Breaking (F11): `PerceptionDef` gained `notice`, `AttackPlanDef` `keep_range` (both take `..default()`), `FireDef` `aim_error_moving` and `aim_error_far`, `Resolved` `fires` and `ScheduleReport` `line_of_fire`: a struct literal that names every field needs them; `Refusal` has the new variant `LineOfFire` (it is `#[non_exhaustive]`: a `match` already has a `_` arm). `Npc` now requires `Intent`, so an NPC without `Fighter` (a non-combatant) is driven by its brain; every NPC with `Fighter` had one already.

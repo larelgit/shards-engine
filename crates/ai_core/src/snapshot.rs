@@ -59,7 +59,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::id::{AiId, AiImportance, AiIndex, AiLandmark, AiPlayer, AiVisible, LandmarkCategory, NoTombstone, Tombstone};
+use crate::id::{AiId, AiImportance, AiIndex, AiLandmark, AiPlayer, AiVisible, IdKey, LandmarkCategory, NoTombstone, Tombstone};
 use crate::journal::{self, JournalKind};
 use crate::rng::SimSeed;
 use crate::session::Scope;
@@ -1277,6 +1277,7 @@ pub(crate) fn plugin(app: &mut App) {
         .register_type::<NoTombstone>()
         .register_type::<AiOccluder>()
         .register_type::<AiId>()
+        .register_type::<IdKey>()
         // A snapshot without positions is none: apps that do not add Bevy's transform plugin
         // (headless test apps) have them registered here.
         .register_type::<Transform>()

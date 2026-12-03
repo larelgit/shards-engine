@@ -194,7 +194,8 @@ are in [template/README.md](../template/README.md).
    window, loaded, and paused at tick 0.
 5. **Create the world in `OnEnter(EngineState::InGame)`, not in `Startup`.** Until the content is loaded, `LoadingGate`
    lets no tick through, so loading does not shift the ticks. Entities spawn in the same order, and `AiId` and
-   `ColliderId` are the same in every run.
+   `ColliderId` are the same in every run. What a level, an encounter or a region places has a named id (see "Named
+   ids" below the module table of `ai_core`): it does not depend on the order at all.
    ```rust
    app.add_systems(OnEnter(EngineState::InGame), spawn_arena);
    ```
@@ -348,7 +349,7 @@ Modules of `ai_core`:
 
 | module | responsibility |
 |---|---|
-| `id` | `AiId` (`e42`): a stable, monotonic id that is never reused; tombstones for removed entities. Only the engine assigns ids: `set` and BRP `world.mutate_components` do not change them, and a new insert renumbers the entity (tombstone `renumbered to e99`) |
+| `id` | `AiId` (`e42`): a stable id; tombstones for removed entities. Counted (the next number, never reused) or named (made from the entity's `IdKey`, see "Named ids" below). Only the engine assigns ids: `set` and BRP `world.mutate_components` do not change them, and a new insert renumbers the entity (tombstone `renumbered to e99`) |
 | `describe` | only explicitly registered components are visible to the AI, each with a short describe; hints under the `YOU` line (`register_ai_advice`) |
 | `observe` | the text view: YOU / ALERT / SEEN (by threat) / NOT IN VIEW / LANDMARKS / module sections (`register_ai_observe_section`: `UI`, `MUSIC`) / SINCE, visibility from the subject's eyes; `inspect`, `nearby`, diffs |
 | `spatial` | positions relative to the player ("8.4m NE"), line of sight (replaceable: movement casts rays using physics, and `AiOccluder` also works) |
@@ -359,7 +360,7 @@ Modules of `ai_core`:
 | `invariants` | rules checked after every tick: game rules (`add_ai_invariant`) and session rules (`assert_add`); a violation halts the game, like a crashed system |
 | `replay` | records inputs and action calls from tick 0, plays them back, state hashes, the divergence report |
 | `perf` | the real time of each tick against the budget: the `ticks:` line in the `step` reply, `perf` entries in the journal, the `perf` field in `ai/status`; not in the hash or the replay |
-| `rng` | deterministic RNG: a counter keyed by (seed, tick, AiId, salt) |
+| `rng` | deterministic RNG: a counter keyed by (seed, tick, AiId, salt); an entity with a named id draws the same numbers whatever was spawned before it |
 | `scenario` | runs scenario files in-process through `call_tool` (`run_file`, `run_str`) |
 | `dev` | developer menu items (`DevMenu`, `add_dev_entry`: a line, a console line, or a line based on the world state) and parsing of a console line `tool key=value …` into a tool call |
 | `session` | agents: name, scope (Player/Dev), "body", journal cursor |
@@ -370,6 +371,41 @@ Modules of `ai_core`:
 | `remote` | the `ai/*` methods for BRP (the `remote` feature) |
 | `highlight` | gizmo highlights and an id overlay on top of the scene (the `render` feature) |
 | `shot` | a capture of the window (or of the game's image without a window, `--offscreen`), with `eN` labels and a legend drawn into the image (the `render` feature) |
+
+**Named ids** (`ai_core::id`). A counted id is the next number: the hero a game spawns first is `e1`, a projectile
+takes the next. Counted ids depend on everything spawned before, so a node added to one level used to move the id of
+every entity spawned after it, and with the id the numbers its brain drew (`SimRng::stream` keys by the id): a fight
+went another way, a test of it failed and a replay diverged, though nothing about the fight had changed. An entity
+that carries an `IdKey` (a name unique in the world) when its id is assigned gets `AiId::named(key)` instead: FNV-1a
+of the name into `NAMED_IDS` (`e100000000`..`e999999999`, nine digits, so it is told from a counted one at a glance;
+a co-op client's own range starts above it, at `1 << 30`). The same name gives the same id on every machine and in
+every run, whatever was spawned before. Named ids move no counter (`next_id`, the counted ids a snapshot restores);
+a counter that reached one would skip it. When a live entity already holds the id a name asks for (two names that
+hash alike, about one chance in 1800 among a thousand names; or one name used twice), the newcomer gets the next free
+id after it, with a warning. A machine with a local range (a co-op client) hands out its own ids and does not read
+names: the host's named ids reach it explicit. The name must be on the entity when its id is assigned: spawn it in
+the same bundle as whatever brings the `AiId`, or first (`shards_content::spawn_prefab_named(world, prefab, at,
+overrides, key)`); one inserted later changes nothing. `IdKey` is identity, not simulation: a snapshot keeps it,
+`inspect` and the replay check leave it out (the id it made is in both).
+
+A name is also a way to write the id: wherever an id is read (a tool's `id` or `target`, a scenario's `expect field`,
+`session --subject`, the CLI), a text with a colon is the name the id is made from, so `act interact
+target=level:use/Lever` or `expect field encounter:world/pack/1.0.0 Health.current < 5` names an entity by what it is,
+and a scenario keeps working when a level gains a node. (The rare name whose id another entity held when it was
+spawned has the next one, the warning says which: name such an entity by its id.)
+
+What the engine places from a definition is named:
+
+| what | name |
+|---|---|
+| a level's node (`shards_level`) | `level:<place>/<node path>`: the place is the level's label (its content id, or the file's path), `<label>#2` and on while an instance of it stands already, or the caller's (`spawn_level_named`, `spawn_level_file_named`); a path the file has twice is `<path>#2` the second time. `LevelInstance::place`; `PlacedLevel::place` (a snapshot puts a level placed by id back at its place); a reload keeps it |
+| a region tile's level (`shards::TileLevelsPlugin`) | `level:<path>@<x>,<y>/<node path>` |
+| an encounter's member and lock (`shards_encounter`) | `encounter:<run key>/<wave>.<group>.<index>`, `encounter:<run key>/lock`; a wave the run spawns again (after a wipe or a reset) is `<wave>@<n>`, `n` the run's count of waves spawned (`Run::spawned`), so its members get ids of their own, and so do the waves after it |
+| a region's inline tile prefab, decor, point of interest (`shards_world`) | `region:<x>,<y>/<piece>`, `region:<x>,<y>/decor`, `poi:<id>` and its prefab `poi:<id>/prefab` |
+
+Everything else (the player a game spawns, what `spawn_prefab` spawns, combat objects) is counted, and no longer
+counts what those places spawned. A game names its own spawns the same way when it wants them to stay put: a
+`spawn_prefab_named` with a name of its choosing.
 
 ### Tick order
 

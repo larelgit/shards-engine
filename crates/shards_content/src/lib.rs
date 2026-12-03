@@ -54,7 +54,7 @@ pub use color::parse_color;
 pub use edits::{ContentEdit, ContentEdits};
 pub use db::{check_dir, ContentDb, ContentDef, ContentError, ContentKinds, DefChange, Refs, Summary};
 pub use load::{asset_root, defs_ahead, ContentText};
-pub use prefab::{spawn_prefab, spawn_prefab_cached, PrefabCache, PrefabDef};
+pub use prefab::{spawn_prefab, spawn_prefab_cached, spawn_prefab_named, PrefabCache, PrefabDef};
 
 /// The types a game module uses most.
 pub mod prelude {

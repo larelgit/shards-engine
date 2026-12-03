@@ -40,7 +40,9 @@ pub struct SimRng<'w> {
 
 impl SimRng<'_> {
     /// Stream for one entity at the current tick. `salt` separates independent
-    /// decisions of the same entity within a tick.
+    /// decisions of the same entity within a tick. An entity with a named id ([`IdKey`](crate::IdKey):
+    /// what a level or an encounter places) draws the same numbers however many entities were
+    /// spawned before it; one with a counted id draws by its place in the count.
     pub fn stream(&self, id: AiId, salt: u64) -> DetRng {
         DetRng::from_keys(&[self.seed.0, self.tick.0, id.0 as u64, salt])
     }
