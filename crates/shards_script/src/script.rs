@@ -666,14 +666,16 @@ fn one_text(form: &str, words: &[String]) -> Result<String, String> {
 /// `e6` or `6`, the shapes the tools take.
 fn check_id(id: &str) -> Result<(), String> {
     let digits = id.strip_prefix(['e', 'E']).unwrap_or(id);
-    if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) && digits.bytes().any(|b| b != b'0') {
+    // A name (`level:hub/Gate`) is the id it makes: the game reads it (`AiId::parse`).
+    let named = id.contains(':') && !id.trim().is_empty();
+    if named || (!digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) && digits.bytes().any(|b| b != b'0')) {
         Ok(())
     } else {
-        Err(format!("`{id}` is not an entity id; use e6 or 6"))
+        Err(format!("`{id}` is not an entity id; use e6 or 6, or a name like level:hub/Gate"))
     }
 }
 
-/// The id as the tools take it: a number, or `"e6"`.
+/// The id as the tools take it: a number, `"e6"`, or a name (`"level:hub/Gate"`).
 pub fn id_value(id: &str) -> Value {
     loose_value(id)
 }
@@ -863,7 +865,8 @@ invariant field e5 Health.current > 0
         assert!(error("expect field e5 Health.current").contains("expect field needs ID Component.path OP NUMBER"));
         assert_eq!(error("expect field e5 Health.current = 5"), "t.scenario:1: unknown comparison `=`; use one of < <= > >= == !=");
         assert_eq!(error("expect field e5 Health.current > lots"), "t.scenario:1: expect field compares with a number, got `lots`");
-        assert_eq!(error("expect field boss Health.current > 1"), "t.scenario:1: `boss` is not an entity id; use e6 or 6");
+        assert_eq!(error("expect field boss Health.current > 1"), "t.scenario:1: `boss` is not an entity id; use e6 or 6, or a name like level:hub/Gate");
+        assert!(Script::parse("t.scenario", "expect field level:hub/Gate Health.current > 1").is_ok(), "a name is an id");
         assert_eq!(error("expect journal \"open"), "t.scenario:1: unclosed `\"` quote");
         assert_eq!(
             error("session"),

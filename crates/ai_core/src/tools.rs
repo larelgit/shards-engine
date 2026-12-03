@@ -582,7 +582,8 @@ fn type_summary(v: &Value, depth: usize) -> String {
 
 // --- argument types shared by tools ----------------------------------------------
 
-/// An entity id: `42` or `"e42"`.
+/// An entity id: `42` or `"e42"`, or the name a named id is made from (`"level:hub/Gate"`,
+/// [`AiId::parse`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Id(pub AiId);
 
@@ -610,7 +611,7 @@ impl<'de> Deserialize<'de> for Id {
             Raw::Num(n) => u32::try_from(n).ok().filter(|&n| n > 0).map(AiId),
             Raw::Text(s) => AiId::parse(&s),
         };
-        parsed.map(Id).ok_or_else(|| serde::de::Error::custom("expected an entity id like 42 or \"e42\""))
+        parsed.map(Id).ok_or_else(|| serde::de::Error::custom("expected an entity id like 42 or \"e42\", or a name like \"level:hub/Gate\""))
     }
 }
 
@@ -627,7 +628,7 @@ impl JsonSchema for Id {
         schemars::json_schema!({
             "type": ["integer", "string"],
             "format": shards_script::schema::ENTITY_ID_FORMAT,
-            "description": "Entity id as shown in observations: 42 or \"e42\"."
+            "description": "Entity id as shown in observations: 42 or \"e42\"; or the name of an entity with a named id: \"level:hub/Gate\"."
         })
     }
 }

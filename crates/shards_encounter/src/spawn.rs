@@ -1,7 +1,12 @@
 //! Spawning a wave: counts, points, the facing filter, the ground, the patch.
 //!
 //! Groups are spawned in definition order and the members of a group in index order, each with
-//! `spawn_prefab`, so the `AiId`s follow the definition's order. Randomness comes from a
+//! `spawn_prefab_named` under `encounter:<run key>/<wave>.<group>.<index>`, so a member's `AiId`
+//! is made from its place in the definition, not counted: it is the same however many entities
+//! were spawned before the wave (another level's node, a bolt fired more), and so is the
+//! randomness its brain keys by it. A wave the run spawns again (after a wipe or a reset) adds
+//! `@<n>`, the run's count of waves spawned (`Run::spawned`), so its members get ids of their own,
+//! and so does every wave after it. Randomness of the spawn itself comes from a
 //! `DetRng` keyed by the seed, the tick and the run key, wave, group and purpose (the way the
 //! NPC brains key theirs), so two runs never share numbers and a replay with or without a
 //! window draws the same ones. Facing is read from the participants' bodies and their `Intent`
@@ -13,7 +18,7 @@ use bevy::math::ops;
 use bevy::prelude::*;
 use bevy::reflect::serde::TypedReflectSerializer;
 use serde_json::{json, Value};
-use shards_content::spawn_prefab;
+use shards_content::spawn_prefab_named;
 use shards_level::LevelMarker;
 use shards_motion::CharacterParams;
 use shards_npc::{navmesh_route, region_nav, Home};
@@ -81,6 +86,10 @@ pub(crate) fn spawn_wave(
 ) -> Vec<Entity> {
     let mut spawned = Vec::new();
     let Some(wave_def) = def.waves.get(wave.saturating_sub(1) as usize) else { return spawned };
+    run.spawned += 1;
+    // The wave's first spawn while every wave came once, in order: its plain name. Otherwise the
+    // count, so a wave spawned again names its members anew.
+    let name = if run.spawned == wave { format!("{wave}") } else { format!("{wave}@{}", run.spawned) };
     for (g, group) in wave_def.members.iter().enumerate() {
         let count = match group.up_to {
             Some(up_to) if up_to > group.count => {
@@ -90,7 +99,7 @@ pub(crate) fn spawn_wave(
         };
         let points = points_for(world, run, def, wave, g, group, count as usize, parts);
         for (i, point) in points.into_iter().enumerate() {
-            let Some(entity) = spawn_member(world, run, group, point, i, wave, tile) else { continue };
+            let Some(entity) = spawn_member(world, run, group, point, (&name, g, i), wave, tile) else { continue };
             spawned.push(entity);
         }
     }
@@ -356,9 +365,18 @@ fn patch_for(world: &World, group: &MemberGroup, run: &Run, point: Vec3) -> Valu
     json!(patch)
 }
 
-/// Spawns one member at `point`, marks it and lists it. `None` (and a journal error) when the
-/// prefab does not spawn or has no `AiId`.
-fn spawn_member(world: &mut World, run: &mut Run, group: &MemberGroup, point: Vec3, _i: usize, wave: u32, tile: Option<TileId>) -> Option<Entity> {
+/// Spawns member `i` of group `g` at `point`, marks it and lists it. `None` (and a journal error)
+/// when the prefab does not spawn or has no `AiId`. Its name ([`IdKey`](ai_core::IdKey)) is
+/// `encounter:<run key>/<wave>.<g>.<i>`, `<wave>` being `2`, or `2@5` for a wave spawned again.
+fn spawn_member(
+    world: &mut World,
+    run: &mut Run,
+    group: &MemberGroup,
+    point: Vec3,
+    (wave_name, g, i): (&str, usize, usize),
+    wave: u32,
+    tile: Option<TileId>,
+) -> Option<Entity> {
     let toward = match group.face {
         Face::Center => {
             let to = flat(run.at - point);
@@ -369,7 +387,8 @@ fn spawn_member(world: &mut World, run: &mut Run, group: &MemberGroup, point: Ve
     };
     let transform = Transform::from_translation(point).looking_to(toward, Vec3::Y);
     let patch = patch_for(world, group, run, point);
-    let entity = match spawn_prefab(world, &group.prefab, transform, Some(&patch)) {
+    let name = format!("encounter:{}/{wave_name}.{g}.{i}", run.key);
+    let entity = match spawn_prefab_named(world, &group.prefab, transform, Some(&patch), &name) {
         Ok(entity) => entity,
         Err(why) => {
             journal::emit(world, JournalKind::Error, format!("encounter {}: cannot spawn `{}`: {why}", run.key, group.prefab));

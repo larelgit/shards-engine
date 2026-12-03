@@ -10,7 +10,7 @@
     "seed": 42,
     "tick_hz": 59.99999880000003,
     "engine": "0.4.0",
-    "state_hash": "ea25707f2699858a",
+    "state_hash": "f5555055eed1856b",
     "checks": {
       "content": "895395b98956d706",
       "levels": "cbf29ce484222325",
@@ -74,52 +74,52 @@
       }
     },
     "ids": {
-      "next": 25,
+      "next": 15,
       "graveyard": [
         {
-          "id": 19,
+          "id": 835899695,
           "label": "Yard Skeleton",
           "tick": 167,
           "renumbered_to": null
         },
         {
-          "id": 20,
+          "id": 272267970,
           "label": "Yard Skeleton",
           "tick": 229,
           "renumbered_to": null
         },
         {
-          "id": 21,
+          "id": 883896181,
           "label": "Yard Skeleton",
           "tick": 229,
           "renumbered_to": null
         },
         {
-          "id": 22,
+          "id": 112422204,
           "label": "Yard Skeleton",
           "tick": 445,
           "renumbered_to": null
         },
         {
-          "id": 23,
+          "id": 724050415,
           "label": "Yard Skeleton",
           "tick": 445,
           "renumbered_to": null
         },
         {
-          "id": 16,
+          "id": 300321167,
           "label": "Yard Skeleton",
           "tick": 484,
           "renumbered_to": null
         },
         {
-          "id": 17,
+          "id": 588692956,
           "label": "Yard Skeleton",
           "tick": 484,
           "renumbered_to": null
         },
         {
-          "id": 18,
+          "id": 911949378,
           "label": "Yard Skeleton",
           "tick": 484,
           "renumbered_to": null
@@ -1682,11 +1682,12 @@
         }
       },
       {
-        "id": 15,
+        "id": 307166350,
         "components": {
           "ai_core::describe::AiKind": "Spawn",
           "ai_core::id::AiLandmark": {},
           "ai_core::id::AiVisible": {},
+          "ai_core::id::IdKey": "poi:yard@1/spawn.0",
           "bevy_ecs::name::Name": "spawn.0",
           "bevy_transform::components::transform::Transform": {
             "rotation": [
@@ -1718,11 +1719,12 @@
         }
       },
       {
-        "id": 24,
+        "id": 550001953,
         "components": {
           "ai_core::describe::AiKind": "Skeleton",
           "ai_core::id::AiImportance": 3.0,
           "ai_core::id::AiVisible": {},
+          "ai_core::id::IdKey": "encounter:yard/ring/3@4.0.0",
           "bevy_ecs::name::Name": "Yard Captain",
           "bevy_transform::components::transform::Transform": {
             "rotation": [
@@ -2001,7 +2003,7 @@
   },
   "end": {
     "tick": 2707,
-    "hash": "4a1848ed676d9219",
+    "hash": "d87144f8da18ba42",
     "parts": {
       "entities": {
         "e1": {
@@ -2226,7 +2228,7 @@
           "Team": "e1125bce710d6b86",
           "Transform": "1422b70ffba47449"
         },
-        "e15": {
+        "e307166350": {
           "Name": "4b3d898622916987",
           "Poi": "6a840a75f9e8e885",
           "RegionPart": "e5fb27faccd02384",
@@ -2314,7 +2316,7 @@
   "checks": [
     {
       "tick": 540,
-      "hash": "b6af9b6fbf018bbe",
+      "hash": "d0f69bfcf691a493",
       "parts": {
         "entities": {
           "e1": {
@@ -2540,14 +2542,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "bbe025a275c0a73d",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "dbf6d8a7b89c24f6",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e24": {
+          "e550001953": {
             "ActionState": "6a8ab7c755bd84f6",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "8faf4c77dbe36d25",
@@ -2584,7 +2623,7 @@
             "TileId": "1349f14b373a7cfb",
             "Transform": "6a788e2183cef70f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -2620,54 +2659,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "2a7da26a31aa4a76"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "bbe025a275c0a73d",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "dbf6d8a7b89c24f6",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "0b2991d1fa200606"
+          "encounters": "30fe00403e9da714"
         }
       }
     },
     {
       "tick": 600,
-      "hash": "0ed3eeda103eb5db",
+      "hash": "78e4444a32a4821c",
       "parts": {
         "entities": {
           "e1": {
@@ -2893,14 +2895,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -2936,54 +2975,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "bdbc9fb8fb9842ed"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "189ab463395b5d7a"
+          "encounters": "dbc7342c41227b80"
         }
       }
     },
     {
       "tick": 660,
-      "hash": "add25f338b1ca1e2",
+      "hash": "64087450ebcc970d",
       "parts": {
         "entities": {
           "e1": {
@@ -3209,14 +3211,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -3252,54 +3291,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "15398152fa8441e8"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "86ace9f1d155e9ae"
+          "encounters": "2cc67446c520701c"
         }
       }
     },
     {
       "tick": 720,
-      "hash": "e89850b25e509c04",
+      "hash": "9ebe08af2f515e74",
       "parts": {
         "entities": {
           "e1": {
@@ -3525,14 +3527,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -3568,54 +3607,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "a8d71a3b1549e041"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "ce924df873106902"
+          "encounters": "0de2ba13c9d35aa8"
         }
       }
     },
     {
       "tick": 780,
-      "hash": "16583eff5a134455",
+      "hash": "45b0b36016a39267",
       "parts": {
         "entities": {
           "e1": {
@@ -3841,14 +3843,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -3884,54 +3923,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "2ae429c71d42f9cf"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "2391e8f8ed388989"
+          "encounters": "2d3f90244ab55af3"
         }
       }
     },
     {
       "tick": 840,
-      "hash": "e9d64666d0e12eee",
+      "hash": "ebfcb53439daf97d",
       "parts": {
         "entities": {
           "e1": {
@@ -4157,14 +4159,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -4200,54 +4239,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "172185548b44d117"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "f1b8c0e99fffb77d"
+          "encounters": "03bd71fc2f934adf"
         }
       }
     },
     {
       "tick": 900,
-      "hash": "214da4b9962612a0",
+      "hash": "d0655722d03caaca",
       "parts": {
         "entities": {
           "e1": {
@@ -4473,14 +4475,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -4516,54 +4555,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "14eeb7cfe69fde76"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "2545f797dbdd0851"
+          "encounters": "3a5b8850a751389b"
         }
       }
     },
     {
       "tick": 960,
-      "hash": "fa4eab096af5d2fc",
+      "hash": "b1c716f7be42df27",
       "parts": {
         "entities": {
           "e1": {
@@ -4789,14 +4791,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -4832,54 +4871,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "044d16e5a0eb90f9"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "1c78ae8d1fa2ec05"
+          "encounters": "10ae0ed556e63ba7"
         }
       }
     },
     {
       "tick": 1020,
-      "hash": "1bd0831f60c0cb9d",
+      "hash": "e089652ea2cc1b8d",
       "parts": {
         "entities": {
           "e1": {
@@ -5105,14 +5107,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -5148,54 +5187,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "b3f561a7b69acce8"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "8cdeae2df5ebe134"
+          "encounters": "7560666c27cf10e6"
         }
       }
     },
     {
       "tick": 1080,
-      "hash": "cdf4a62f50532995",
+      "hash": "1101eac26da2af23",
       "parts": {
         "entities": {
           "e1": {
@@ -5421,14 +5423,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -5464,54 +5503,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "92066c5301044d38"
+          "encounters": "1c53961b3c038bb2"
         }
       }
     },
     {
       "tick": 1140,
-      "hash": "766b01eeafd5e092",
+      "hash": "de8d3073d125418d",
       "parts": {
         "entities": {
           "e1": {
@@ -5737,14 +5739,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -5780,54 +5819,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "295168bdd2e4f19c"
+          "encounters": "75545e5eaa19026e"
         }
       }
     },
     {
       "tick": 1200,
-      "hash": "686c4ebf92fd6560",
+      "hash": "b89684e40081d30b",
       "parts": {
         "entities": {
           "e1": {
@@ -6053,14 +6055,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -6096,54 +6135,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "eb6c7c8c89797b80"
+          "encounters": "68b0bb809754ea7a"
         }
       }
     },
     {
       "tick": 1260,
-      "hash": "99cc4234dbfa5dd7",
+      "hash": "496308b773db2ba1",
       "parts": {
         "entities": {
           "e1": {
@@ -6369,14 +6371,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -6412,54 +6451,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "ed3a081f899ecbe7"
+          "encounters": "c566919f16234bf5"
         }
       }
     },
     {
       "tick": 1320,
-      "hash": "cd4c7be7789a0157",
+      "hash": "27a4c74524b78de7",
       "parts": {
         "entities": {
           "e1": {
@@ -6685,14 +6687,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -6728,54 +6767,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "797756a4c470570b"
+          "encounters": "35ecb01e042fd661"
         }
       }
     },
     {
       "tick": 1380,
-      "hash": "0818de7b5a453225",
+      "hash": "20d876878c938595",
       "parts": {
         "entities": {
           "e1": {
@@ -7001,14 +7003,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -7044,54 +7083,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "9e3487706a7055ef"
+          "encounters": "bdb750534a0d4bfd"
         }
       }
     },
     {
       "tick": 1440,
-      "hash": "5672cf3cc0b86a63",
+      "hash": "e2c3197404dab472",
       "parts": {
         "entities": {
           "e1": {
@@ -7317,14 +7319,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -7360,54 +7399,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "0e2e7e83e7bb5ef3"
+          "encounters": "16534bcaf78c3ea9"
         }
       }
     },
     {
       "tick": 1500,
-      "hash": "6016827d6e44074f",
+      "hash": "738c3e1e8af7efc9",
       "parts": {
         "entities": {
           "e1": {
@@ -7633,14 +7635,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -7676,54 +7715,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "067a40579fe7d0b7"
+          "encounters": "6afc1b6464520785"
         }
       }
     },
     {
       "tick": 1560,
-      "hash": "b431f3138403169e",
+      "hash": "86081815f4ef5641",
       "parts": {
         "entities": {
           "e1": {
@@ -7949,14 +7951,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -7992,54 +8031,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "fb20d2d822e508be"
+          "encounters": "d8b6084f69eff1ac"
         }
       }
     },
     {
       "tick": 1620,
-      "hash": "58f565ee0856afff",
+      "hash": "0d300806728bfa91",
       "parts": {
         "entities": {
           "e1": {
@@ -8265,14 +8267,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -8308,54 +8347,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "a66aee5118f288ea"
+          "encounters": "d7252f546d83a330"
         }
       }
     },
     {
       "tick": 1680,
-      "hash": "fc9ecdd57deaa0f8",
+      "hash": "f246e32608929a1c",
       "parts": {
         "entities": {
           "e1": {
@@ -8581,14 +8583,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -8624,54 +8663,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "f7ade4526cde09a6"
+          "encounters": "019801325839a1f4"
         }
       }
     },
     {
       "tick": 1740,
-      "hash": "64cad650073d312d",
+      "hash": "e04d444ae1bda1fd",
       "parts": {
         "entities": {
           "e1": {
@@ -8897,14 +8899,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -8940,54 +8979,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "4be916efaecbfb72"
+          "encounters": "b43c4ba1a6021c18"
         }
       }
     },
     {
       "tick": 1800,
-      "hash": "724fb25c4d4174bb",
+      "hash": "52ba263016030da0",
       "parts": {
         "entities": {
           "e1": {
@@ -9213,14 +9215,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -9256,54 +9295,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "5f841b7cfd701021"
+          "encounters": "c0ae52ef89e2a5eb"
         }
       }
     },
     {
       "tick": 1860,
-      "hash": "8258687c9d7307fb",
+      "hash": "bce1ec9a461fbf96",
       "parts": {
         "entities": {
           "e1": {
@@ -9529,14 +9531,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -9572,54 +9611,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "71046a81c45f47ed"
+          "encounters": "546ead62007b988f"
         }
       }
     },
     {
       "tick": 1920,
-      "hash": "7fbf7edef0110d35",
+      "hash": "9724c957ba879202",
       "parts": {
         "entities": {
           "e1": {
@@ -9845,14 +9847,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -9888,54 +9927,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "06a729f9eaf75529"
+          "encounters": "564b5f1332be14d3"
         }
       }
     },
     {
       "tick": 1980,
-      "hash": "53bfcf7a122de06d",
+      "hash": "7ed476772b4bf48e",
       "parts": {
         "entities": {
           "e1": {
@@ -10161,14 +10163,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -10204,54 +10243,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "b734aa68992e1eb5"
+          "encounters": "a7a842b4d8b421d7"
         }
       }
     },
     {
       "tick": 2040,
-      "hash": "697f981bf7d61b93",
+      "hash": "a6c4960aea194316",
       "parts": {
         "entities": {
           "e1": {
@@ -10477,14 +10479,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -10520,54 +10559,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "ae81e8a0936d892c"
+          "encounters": "4208a5032d5279fe"
         }
       }
     },
     {
       "tick": 2100,
-      "hash": "e61200c0fe6f91b0",
+      "hash": "1ffafeb475421cd1",
       "parts": {
         "entities": {
           "e1": {
@@ -10793,14 +10795,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -10836,54 +10875,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "29ed8efe8d3539a8"
+          "encounters": "0f33c090ba7f1622"
         }
       }
     },
     {
       "tick": 2160,
-      "hash": "23c7952038d7c3e8",
+      "hash": "77e016bf62e29af3",
       "parts": {
         "entities": {
           "e1": {
@@ -11109,14 +11111,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -11152,54 +11191,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "b0ea3eb2c530f154"
+          "encounters": "0ccd45f2bf13eec6"
         }
       }
     },
     {
       "tick": 2220,
-      "hash": "17c08b451e51d35c",
+      "hash": "3b10896712ff57e9",
       "parts": {
         "entities": {
           "e1": {
@@ -11425,14 +11427,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -11468,54 +11507,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "983b611c53dfcd30"
+          "encounters": "1ac2944a684afd2a"
         }
       }
     },
     {
       "tick": 2280,
-      "hash": "48aa771d29efb874",
+      "hash": "caa3a8e5b0f569e9",
       "parts": {
         "entities": {
           "e1": {
@@ -11741,14 +11743,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "449f91b15711b9f4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "c099d74b4b6cfb2f"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -11784,54 +11823,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "449f91b15711b9f4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "c099d74b4b6cfb2f"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "65721d3e51abad7f"
+          "encounters": "a10febe5ee53ba0d"
         }
       }
     },
     {
       "tick": 2340,
-      "hash": "7307641c8ecbe80f",
+      "hash": "33fd06d7de764847",
       "parts": {
         "entities": {
           "e1": {
@@ -12057,14 +12059,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "3aec0e84e516a1cf",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "600bcc59c62a0e74"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -12100,54 +12139,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "3aec0e84e516a1cf",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "600bcc59c62a0e74"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "aa88558c7f03ff12"
+          "encounters": "3abaf28da7152078"
         }
       }
     },
     {
       "tick": 2400,
-      "hash": "4e6ee0156ae5975e",
+      "hash": "e9108d253e0594e4",
       "parts": {
         "entities": {
           "e1": {
@@ -12373,14 +12375,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "3aec0e84e516a1cf",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "600bcc59c62a0e74"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -12416,54 +12455,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "3aec0e84e516a1cf",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "600bcc59c62a0e74"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "aa88558c7f03ff12"
+          "encounters": "3abaf28da7152078"
         }
       }
     },
     {
       "tick": 2460,
-      "hash": "4230c86854deea9a",
+      "hash": "c2e4bf3849a55b50",
       "parts": {
         "entities": {
           "e1": {
@@ -12689,14 +12691,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "3aec0e84e516a1cf",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "600bcc59c62a0e74"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -12732,54 +12771,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "3aec0e84e516a1cf",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "600bcc59c62a0e74"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "aa88558c7f03ff12"
+          "encounters": "3abaf28da7152078"
         }
       }
     },
     {
       "tick": 2520,
-      "hash": "2bcffbfabd297529",
+      "hash": "8637daa22a4c2941",
       "parts": {
         "entities": {
           "e1": {
@@ -13005,14 +13007,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "3aec0e84e516a1cf",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "600bcc59c62a0e74"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -13048,54 +13087,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "3aec0e84e516a1cf",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "600bcc59c62a0e74"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "aa88558c7f03ff12"
+          "encounters": "3abaf28da7152078"
         }
       }
     },
     {
       "tick": 2580,
-      "hash": "90361aa9ed81d12e",
+      "hash": "f0d479b5e66b1624",
       "parts": {
         "entities": {
           "e1": {
@@ -13321,14 +13323,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "3aec0e84e516a1cf",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "600bcc59c62a0e74"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -13364,54 +13403,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "3aec0e84e516a1cf",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "600bcc59c62a0e74"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "aa88558c7f03ff12"
+          "encounters": "3abaf28da7152078"
         }
       }
     },
     {
       "tick": 2640,
-      "hash": "54431b2a096d6fbd",
+      "hash": "d31ce0a583a4a7b7",
       "parts": {
         "entities": {
           "e1": {
@@ -13637,14 +13639,51 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
+          "e300321167": {
+            "ActionState": "a414b3792e392e19",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "1199779022c5108b",
+            "Cooldowns": "e590eaa870b29409",
+            "Dormant": "0ab0bd3009d95b8d",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "8f77fe2c03a73c26",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "3aec0e84e516a1cf",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "95dc2458f9e438d1",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "f1f656a50a6f9a51",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "600bcc59c62a0e74"
+          },
+          "e307166350": {
             "Name": "4b3d898622916987",
             "Poi": "6a840a75f9e8e885",
             "RegionPart": "e5fb27faccd02384",
             "TileId": "9245ddd983a54236",
             "Transform": "9d453f6843e7412f"
           },
-          "e25": {
+          "e588692956": {
             "ActionState": "a414b3792e392e19",
             "ActiveZone": "d73c6d51d092acbf",
             "AiImportance": "89520b33e189ae73",
@@ -13680,54 +13719,17 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
-            "ActionState": "a414b3792e392e19",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "1199779022c5108b",
-            "Cooldowns": "e590eaa870b29409",
-            "Dormant": "0ab0bd3009d95b8d",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "8f77fe2c03a73c26",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "3aec0e84e516a1cf",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "95dc2458f9e438d1",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "f1f656a50a6f9a51",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "600bcc59c62a0e74"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "aa88558c7f03ff12"
+          "encounters": "3abaf28da7152078"
         }
       }
     },
     {
       "tick": 2700,
-      "hash": "0395cca3e37af37b",
+      "hash": "8b5ac43848412fc9",
       "parts": {
         "entities": {
           "e1": {
@@ -13953,51 +13955,7 @@
             "Team": "e1125bce710d6b86",
             "Transform": "1422b70ffba47449"
           },
-          "e15": {
-            "Name": "4b3d898622916987",
-            "Poi": "6a840a75f9e8e885",
-            "RegionPart": "e5fb27faccd02384",
-            "TileId": "9245ddd983a54236",
-            "Transform": "9d453f6843e7412f"
-          },
-          "e25": {
-            "ActionState": "a414b3792e392e19",
-            "ActiveZone": "d73c6d51d092acbf",
-            "AiImportance": "89520b33e189ae73",
-            "AttackToken": "6a2088a8dc7c3f7c",
-            "Body": "c5fb29ebf3188250",
-            "CharacterController": "13d5771d1d4867a8",
-            "Collider": "24c98f83e815c6ca",
-            "ColliderId": "a503ccedb760069e",
-            "Cooldowns": "e590eaa870b29409",
-            "EncounterMember": "0050c6c6d13b8f81",
-            "EncounterRole": "8fb3ae450057619a",
-            "Fighter": "6c1fbdc91a3bb378",
-            "Health": "912481d4b2622c56",
-            "Home": "ef5f203c10e79f47",
-            "InputBuffer": "ef38bf400db90191",
-            "Intent": "38dab3b75de55ab8",
-            "LockOnTarget": "8e7e24c8d091cff2",
-            "LocomotionInput": "39e4de9fd83ac7a7",
-            "Look": "f94c630656387237",
-            "MotionState": "d9e19fbbdb998cb4",
-            "Name": "bb806a99e886f9f7",
-            "NavAgent": "f289ef3e7619c7bd",
-            "Npc": "5261f0cbfc256463",
-            "NpcBrain": "273e2b2de3703910",
-            "NpcDrive": "86e42107c9ecae6a",
-            "NpcPlan": "a2740f05b7e737bb",
-            "Perceived": "2d6a1dff6618ef36",
-            "Poise": "2b6a1a3a1ec4b2ff",
-            "RegionPart": "e5fb27faccd02384",
-            "Remains": "c4e7959a2bd6b475",
-            "Skeleton": "fa92b4aa8d957e72",
-            "Statuses": "3fb30d18ef67d4e2",
-            "Team": "e1125bce710d6b86",
-            "TileId": "4a280a29d80b8a0c",
-            "Transform": "7efbc2cbe83cec0d"
-          },
-          "e26": {
+          "e300321167": {
             "ActionState": "a414b3792e392e19",
             "AiImportance": "89520b33e189ae73",
             "AttackToken": "6a2088a8dc7c3f7c",
@@ -14033,11 +13991,55 @@
             "Team": "e1125bce710d6b86",
             "TileId": "4a280a29d80b8a0c",
             "Transform": "600bcc59c62a0e74"
+          },
+          "e307166350": {
+            "Name": "4b3d898622916987",
+            "Poi": "6a840a75f9e8e885",
+            "RegionPart": "e5fb27faccd02384",
+            "TileId": "9245ddd983a54236",
+            "Transform": "9d453f6843e7412f"
+          },
+          "e588692956": {
+            "ActionState": "a414b3792e392e19",
+            "ActiveZone": "d73c6d51d092acbf",
+            "AiImportance": "89520b33e189ae73",
+            "AttackToken": "6a2088a8dc7c3f7c",
+            "Body": "c5fb29ebf3188250",
+            "CharacterController": "13d5771d1d4867a8",
+            "Collider": "24c98f83e815c6ca",
+            "ColliderId": "a503ccedb760069e",
+            "Cooldowns": "e590eaa870b29409",
+            "EncounterMember": "0050c6c6d13b8f81",
+            "EncounterRole": "8fb3ae450057619a",
+            "Fighter": "6c1fbdc91a3bb378",
+            "Health": "912481d4b2622c56",
+            "Home": "ef5f203c10e79f47",
+            "InputBuffer": "ef38bf400db90191",
+            "Intent": "38dab3b75de55ab8",
+            "LockOnTarget": "8e7e24c8d091cff2",
+            "LocomotionInput": "39e4de9fd83ac7a7",
+            "Look": "f94c630656387237",
+            "MotionState": "d9e19fbbdb998cb4",
+            "Name": "bb806a99e886f9f7",
+            "NavAgent": "f289ef3e7619c7bd",
+            "Npc": "5261f0cbfc256463",
+            "NpcBrain": "273e2b2de3703910",
+            "NpcDrive": "86e42107c9ecae6a",
+            "NpcPlan": "a2740f05b7e737bb",
+            "Perceived": "2d6a1dff6618ef36",
+            "Poise": "2b6a1a3a1ec4b2ff",
+            "RegionPart": "e5fb27faccd02384",
+            "Remains": "c4e7959a2bd6b475",
+            "Skeleton": "fa92b4aa8d957e72",
+            "Statuses": "3fb30d18ef67d4e2",
+            "Team": "e1125bce710d6b86",
+            "TileId": "4a280a29d80b8a0c",
+            "Transform": "7efbc2cbe83cec0d"
           }
         },
         "game": {
           "content": "895395b98956d706",
-          "encounters": "aa88558c7f03ff12"
+          "encounters": "3abaf28da7152078"
         }
       }
     }

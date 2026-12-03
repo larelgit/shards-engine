@@ -5,7 +5,15 @@ Read this when you write or change anything that runs in the simulation: systems
 ## World creation and system order
 
 - **Create the world in `OnEnter(EngineState::InGame)`**, not in `Startup`: content exists only after loading. The order of
-  spawning is the same in every run, otherwise `AiId` and `ColliderId` will diverge.
+  spawning is the same in every run, otherwise counted `AiId`s and `ColliderId`s will diverge.
+- **Named ids.** An entity spawned with an `IdKey` (a name unique in the world) gets an `AiId` made from the name
+  (`AiId::named`, nine digits in `NAMED_IDS`), not the next counted one, so its id and the randomness keyed by it do
+  not move when something is spawned before it. The engine names what it places from a definition: a level's nodes
+  (`level:<place>/<node path>`), an encounter's members (`encounter:<run>/<wave>.<group>.<index>`) and lock, a
+  region's tile prefabs and points of interest. A module that places entities from content names them the same way
+  (`spawn_prefab_named`, or the `IdKey` in the spawn bundle, never inserted after the id is there); a name taken
+  twice gets the next free id with a warning, so make names unique. Counted ids (the hero spawned first, combat
+  objects) still follow the order. Detail: `docs/manual.md`, "Named ids".
 - All gameplay runs in `FixedUpdate`, in one of the `SimSet` sets; randomness comes only from `SimRng`.
   The test `gameplay_systems_have_a_total_order` catches systems without an explicit order. Place your own systems "before" and "after"
   the module sets (`CoreSystems`, `MotionSystems`, `ControllerSystems`, `ActionSystems`, `PhysicsSystems`).

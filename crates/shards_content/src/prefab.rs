@@ -315,10 +315,26 @@ pub fn check_prefab(db: &ContentDb, registry: &TypeRegistry, id: &str, overrides
 /// lacks is added whole). The `transform` given always wins over a `Transform` in the
 /// prefab. Nothing is spawned when any component fails.
 pub fn spawn_prefab(world: &mut World, id: &str, transform: Transform, overrides: Option<&Value>) -> Result<Entity, String> {
+    spawn_prefab_keyed(world, id, transform, overrides, None)
+}
+
+/// [`spawn_prefab`] under the name `key` ([`IdKey`](ai_core::IdKey)): an `AiId` the prefab
+/// brings is made from the name, not counted, so it is the same however many entities were
+/// spawned before (what a level or an encounter places from its definition). The name must be
+/// unique in the world: `level:<place>/<node>`, `encounter:<run>/<wave>.<group>.<index>`.
+pub fn spawn_prefab_named(world: &mut World, id: &str, transform: Transform, overrides: Option<&Value>, key: &str) -> Result<Entity, String> {
+    spawn_prefab_keyed(world, id, transform, overrides, Some(key))
+}
+
+fn spawn_prefab_keyed(world: &mut World, id: &str, transform: Transform, overrides: Option<&Value>, key: Option<&str>) -> Result<Entity, String> {
     let app_registry = world.resource::<AppTypeRegistry>().clone();
     let registry = app_registry.read();
     let components = build(world.resource::<ContentDb>(), &registry, id, overrides)?;
-    let mut entity = world.spawn_empty();
+    // The name first: the id is assigned as the component that brings it is inserted.
+    let mut entity = match key {
+        Some(key) => world.spawn(ai_core::IdKey::new(key)),
+        None => world.spawn_empty(),
+    };
     for (reg, value) in components.values() {
         if let Some(component) = reg.data::<ReflectComponent>() {
             component.insert(&mut entity, value.as_partial_reflect(), &registry);

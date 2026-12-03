@@ -74,7 +74,10 @@ fn the_resume_spawns_the_pending_wave_120_ticks_after_someone_stands_with_new_id
     assert_eq!(after, 120, "resume_after 2 s");
     let fresh: Vec<u32> = members(&app, &key).iter().map(|(id, _)| id.0).collect();
     assert_eq!(fresh.len(), 2);
-    assert!(fresh.iter().all(|id| !old.contains(id) && *id > old[1]), "{old:?} -> {fresh:?}");
+    // Named again: the run's third spawn of a wave, so no id of the wiped members comes back.
+    assert!(fresh.iter().all(|id| !old.contains(id)), "{old:?} -> {fresh:?}");
+    let named: Vec<u32> = (0..2).map(|i| ai_core::AiId::named(&format!("encounter:{key}/2@3.0.{i}")).0).collect();
+    assert!(fresh.iter().all(|id| named.contains(id)), "{fresh:?} are {named:?}");
     assert_eq!(state(&app, &key), RunState::Running);
     assert!(run(&app, &key).lock.is_some(), "the lock stands again");
 }

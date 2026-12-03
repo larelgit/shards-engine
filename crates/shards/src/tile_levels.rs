@@ -68,7 +68,7 @@ use bevy::prelude::*;
 use shards_content::{ContentAppExt, ContentDb, Refs};
 use shards_core::LoadStatus;
 use shards_level::{
-    check_level, despawn_level, level_asset, request_level, spawn_level_file, FromLevel, LevelAsset, LevelCounter, LevelDef, LevelLibrary,
+    check_level, despawn_level, level_asset, request_level, spawn_level_file_named, FromLevel, LevelAsset, LevelCounter, LevelDef, LevelLibrary,
     LevelMarker, LevelPlugin, MarkerKind,
 };
 use shards_world::content::{RegionDef, TileDef, TileGeometry};
@@ -297,7 +297,9 @@ fn part_of(part: usize, parts: usize) -> String {
 }
 
 fn spawn(world: &mut World, request: &LevelSpawn) -> Result<Vec<Entity>, String> {
-    let spawned = spawn_level_file(world, request.path, request.transform, request.path)?;
+    // Placed at the region's name for its cell: its nodes' ids are made from
+    // `level:<region>@<seed>/<x>,<y>/<node>`, whatever the order the region places its tiles in.
+    let spawned = spawn_level_file_named(world, request.path, request.transform, request.path, request.place)?;
     world.resource_mut::<TileLevels>().instances.insert(spawned.instance, request.tile);
     for &entity in &spawned.entities {
         mark(world, entity);

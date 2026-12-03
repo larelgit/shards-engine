@@ -4,6 +4,14 @@
 //! get the same index, and an agent that says "attack e42" hits the wrong thing.
 //! [`AiId`] only ever grows and is what agents, journals, replays and the CLI use.
 //!
+//! Two kinds of id. A **counted** id is the next number (`e1`, `e2`, ...): what an entity
+//! gets when nothing names it, the hero a game spawns first, a projectile. A **named** id is
+//! made from the entity's [`IdKey`], a name unique in the world (`level:tunnels1/Hall/Kom.003`):
+//! nine digits in [`NAMED_IDS`] (`e482193755`), the same whatever was spawned before it. The
+//! engine names what it places from a definition (a level's nodes, an encounter's members), so
+//! a node added to one level moves no id of another, nor any id after it, and the randomness
+//! keyed by the id ([`SimRng::stream`](crate::SimRng::stream)) moves with nothing but the name.
+//!
 //! The engine owns the id. [`AiIndex`] follows it through the component hooks
 //! `on_insert` and `on_discard`, so a new value inserted over an old one (a raw BRP
 //! `world.insert_components`) renumbers the entity and leaves a tombstone for the
@@ -40,6 +48,12 @@ pub struct AiId(pub u32);
 /// Why tools refuse to write [`AiId`].
 pub const AI_ID_IS_MANAGED: &str = "AiId is managed by the engine; despawn and spawn instead";
 
+/// The ids made from names ([`IdKey`], [`AiId::named`]): nine digits, so a named id is told
+/// from a counted one at a glance. Counted ids stay below it (the counter would need a hundred
+/// million spawns to reach it, and skips any id in use if it ever did), and a co-op client's
+/// own ids start above it (`1 << 30`). Ids in it move no counter.
+pub const NAMED_IDS: std::ops::Range<u32> = 100_000_000..1_000_000_000;
+
 impl fmt::Display for AiId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "e{}", self.0)
@@ -47,11 +61,56 @@ impl fmt::Display for AiId {
 }
 
 impl AiId {
-    /// Parses `42`, `e42` or `E42`.
+    /// The id the name `key` asks for ([`IdKey`]): FNV-1a of its bytes, into [`NAMED_IDS`].
+    /// The same on every machine and in every run. An entity gets the next free one after it
+    /// when another live entity holds it already (two names that hash alike: about one chance in
+    /// 1800 that two of a thousand names meet), with a warning.
+    pub fn named(key: &str) -> AiId {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for b in key.as_bytes() {
+            h ^= u64::from(*b);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        let len = u64::from(NAMED_IDS.end - NAMED_IDS.start);
+        AiId(NAMED_IDS.start + (h % len) as u32)
+    }
+
+    /// Whether this id is in the named range ([`NAMED_IDS`]).
+    pub fn is_named(self) -> bool {
+        NAMED_IDS.contains(&self.0)
+    }
+
+    /// Parses `42`, `e42` or `E42`, or a name (`level:hub/Gate`: any text with a colon, as the
+    /// engine's names all have) as the id it makes ([`AiId::named`]), so a tool call, a scenario
+    /// or a test can name an entity by what it is: `act use target=level:hub/Gate`.
     pub fn parse(s: &str) -> Option<AiId> {
         let s = s.trim();
+        if s.contains(':') {
+            return Some(AiId::named(s));
+        }
         let digits = s.strip_prefix(['e', 'E']).unwrap_or(s);
         digits.parse().ok().filter(|&n| n > 0).map(AiId)
+    }
+}
+
+/// The name an entity's [`AiId`] is made from: unique in the world and the same in every run
+/// (`level:tunnels1/Hall/Kom.003`, `encounter:act1/corridor/1.0.2`). An entity that carries one
+/// when its id is assigned gets [`AiId::named`] of it instead of the next counted id, so its id,
+/// and the randomness keyed by its id, depend on its name and not on how many entities were
+/// spawned before it.
+///
+/// It must be there when the id is assigned: in the same bundle as what brings the `AiId`, or
+/// spawned first (`shards_content::spawn_prefab_named`). Inserted later, it changes nothing. A
+/// co-op client hands out its own ids from its local range and does not read it (the host's
+/// ids reach it explicit). Identity, not simulation: a snapshot keeps it, `inspect` and the
+/// replay check leave it out (the id it made is checked).
+#[derive(Component, Reflect, Default, Clone, Debug, PartialEq, Eq)]
+#[reflect(Component, Default)]
+pub struct IdKey(pub String);
+
+impl IdKey {
+    pub fn new(key: impl Into<String>) -> Self {
+        Self(key.into())
     }
 }
 
@@ -196,7 +255,7 @@ impl AiIndex {
     /// and below the base, so they never meet the client's own.
     pub fn set_local_base(&mut self, base: u32) {
         let base = base.max(1);
-        let highest_local = self.live.keys().map(|id| id.0).filter(|&n| n >= base).max();
+        let highest_local = self.live.keys().filter(|id| !id.is_named()).map(|id| id.0).filter(|&n| n >= base).max();
         self.local_base = Some(base);
         // No id follows `u32::MAX`: such a highest id leaves the counter where it was.
         self.local_next = highest_local.and_then(|n| n.checked_add(1)).unwrap_or(base).max(self.local_next).max(base);
@@ -214,25 +273,57 @@ impl AiIndex {
         }
     }
 
-    /// The next id for an entity that brings none.
+    /// The next counted id for an entity that brings none and has no name (or is on a machine
+    /// with a local range). An id in use is skipped: named ids move no counter, so one could
+    /// stand where a counter reaches.
     fn allocate(&mut self) -> AiId {
-        match self.local_base {
-            Some(_) => {
-                let id = AiId(self.local_next);
-                self.local_next += 1;
-                id
-            }
-            None => {
-                let id = AiId(self.next);
-                self.next += 1;
-                id
+        loop {
+            let id = match self.local_base {
+                Some(_) => {
+                    let id = AiId(self.local_next);
+                    self.local_next += 1;
+                    id
+                }
+                None => {
+                    let id = AiId(self.next);
+                    self.next += 1;
+                    id
+                }
+            };
+            if !self.live.contains_key(&id) {
+                return id;
             }
         }
     }
 
+    /// The id for an entity named `key` ([`IdKey`]): [`AiId::named`], or when a live entity has
+    /// that, the next free one after it in [`NAMED_IDS`] (wrapping round).
+    fn allocate_named(&self, key: &str, entity: Entity) -> AiId {
+        let first = AiId::named(key);
+        let id = self.allocate_named_from(first);
+        if id != first {
+            let owner = self.live.get(&first).map_or_else(|| "another entity".to_owned(), ToString::to_string);
+            warn!("the name `{key}` of {entity} asks for {first}, which {owner} holds; it gets {id}");
+        }
+        id
+    }
+
+    /// The first id from `first` on, in [`NAMED_IDS`] and wrapping round, that no live entity has.
+    fn allocate_named_from(&self, first: AiId) -> AiId {
+        let mut id = first;
+        while self.live.contains_key(&id) {
+            id = AiId(if id.0 + 1 == NAMED_IDS.end { NAMED_IDS.start } else { id.0 + 1 });
+        }
+        id
+    }
+
     /// An explicit id was kept: the counter it belongs to moves past it. `u32::MAX` has no id
     /// after it, so it leaves the counter alone (it must not wrap to 0 or saturate onto itself).
+    /// A named id ([`NAMED_IDS`]) moves no counter.
     fn keep_explicit(&mut self, id: AiId) {
+        if id.is_named() {
+            return;
+        }
         let after = id.0.checked_add(1);
         match self.local_base {
             Some(base) if id.0 >= base => {
@@ -250,11 +341,11 @@ impl AiIndex {
     }
 
     /// Puts the counter and the tombstones back as a snapshot had them. The counter never
-    /// drops below the highest live id (below the local base, if one is set), so a stale
-    /// snapshot cannot hand out an id twice.
+    /// drops below the highest live counted id (below the local base, if one is set), so a
+    /// stale snapshot cannot hand out an id twice. Named ids are not counted.
     pub(crate) fn restore_counters(&mut self, next: u32, graveyard: impl IntoIterator<Item = Tombstone>) {
         let base = self.local_base.unwrap_or(u32::MAX);
-        let highest = self.live.keys().map(|id| id.0).filter(|&n| n < base).max().unwrap_or(0);
+        let highest = self.live.keys().filter(|id| !id.is_named()).map(|id| id.0).filter(|&n| n < base).max().unwrap_or(0);
         self.next = next.max(highest + 1).max(1);
         self.graveyard = graveyard.into_iter().collect();
         while self.graveyard.len() > GRAVEYARD_LEN {
@@ -274,6 +365,7 @@ impl AiIndex {
             }
             Some(Tombstone { note: Some(note), tick, .. }) => format!("{id} is {note} since tick {tick}"),
             Some(t) => format!("{id} no longer exists ({} despawned at tick {})", t.label, t.tick),
+            None if id.is_named() => format!("{id} does not exist (no entity of the name it is made from is here)"),
             None if id.0 >= self.next => format!("{id} does not exist (ids so far go up to e{})", self.next - 1),
             None => format!("{id} does not exist"),
         };
@@ -300,18 +392,24 @@ fn tombstone_label(world: &DeferredWorld, entity: Entity) -> String {
     world.get::<Name>(entity).map(|n| n.as_str().to_owned()).unwrap_or_else(|| "entity".to_owned())
 }
 
-/// A value was written (spawn, insert, or insert over an old id): assign and index it.
+/// A value was written (spawn, insert, or insert over an old id): assign and index it. An
+/// entity with an [`IdKey`] gets the id its name makes; any other one the next counted id.
 fn on_insert_ai_id(mut world: DeferredWorld, ctx: HookContext) {
     let current = world.get::<AiId>(ctx.entity).copied().unwrap_or_default();
     let label = tombstone_label(&world, ctx.entity);
     let tick = world.get_resource::<SimTick>().map_or(0, |t| t.0);
+    let key = world.get::<IdKey>(ctx.entity).map(|k| k.0.clone()).filter(|k| !k.is_empty());
     let id = {
         let Some(mut index) = world.get_resource_mut::<AiIndex>() else {
             return;
         };
         let taken_by = index.live.get(&current).copied().filter(|e| current.0 != 0 && *e != ctx.entity);
         let id = if current.0 == 0 || taken_by.is_some() {
-            index.allocate()
+            // A machine with a local range (a co-op client) has the host's named ids already.
+            match key.as_deref().filter(|_| index.local_base.is_none()) {
+                Some(key) => index.allocate_named(key, ctx.entity),
+                None => index.allocate(),
+            }
         } else {
             index.keep_explicit(current);
             current
@@ -544,7 +642,88 @@ mod tests {
     }
 
     #[test]
+    fn a_named_id_follows_the_name_not_the_order() {
+        let mut first = world();
+        let a = first.spawn((IdKey::new("level:hub/Door"), AiVisible)).id();
+        let b = first.spawn((IdKey::new("level:hub/Kom.003"), AiVisible)).id();
+        let (door, kom) = (first.get::<AiId>(a).copied().unwrap(), first.get::<AiId>(b).copied().unwrap());
+        assert_eq!(door, AiId::named("level:hub/Door"));
+        assert_eq!(kom, AiId::named("level:hub/Kom.003"));
+        assert!(door.is_named() && kom.is_named() && door != kom);
+
+        // Others spawned before them, and the two the other way round: the same ids.
+        let mut second = world();
+        second.spawn(AiVisible);
+        second.spawn((IdKey::new("level:other/Crate"), AiVisible));
+        let b = second.spawn((IdKey::new("level:hub/Kom.003"), AiVisible)).id();
+        let a = second.spawn((IdKey::new("level:hub/Door"), AiVisible)).id();
+        assert_eq!((second.get::<AiId>(a).copied(), second.get::<AiId>(b).copied()), (Some(door), Some(kom)));
+    }
+
+    #[test]
+    fn a_named_id_moves_no_counter() {
+        let mut w = world();
+        w.spawn((IdKey::new("level:hub/Door"), AiVisible));
+        let counted = w.spawn(AiVisible).id();
+        assert_eq!(w.get::<AiId>(counted), Some(&AiId(1)), "the counter did not move past the named id");
+        // Restored explicit, as a snapshot does: still no counter moves.
+        w.spawn((AiVisible, AiId::named("level:hub/Lamp")));
+        let next = w.spawn(AiVisible).id();
+        assert_eq!(w.get::<AiId>(next), Some(&AiId(2)));
+        assert_eq!(w.resource::<AiIndex>().next_id(), 3);
+        w.resource_mut::<AiIndex>().restore_counters(1, []);
+        assert_eq!(w.resource::<AiIndex>().next_id(), 3, "the highest counted id, not the named ones");
+        // An empty name is no name.
+        let unnamed = w.spawn((IdKey::default(), AiVisible)).id();
+        assert_eq!(w.get::<AiId>(unnamed), Some(&AiId(3)));
+    }
+
+    #[test]
+    fn a_name_whose_id_is_held_gets_the_next_free_one() {
+        let mut w = world();
+        let named = AiId::named("level:hub/Door");
+        let first = w.spawn((IdKey::new("level:hub/Door"), AiVisible)).id();
+        // The same name again (a level placed twice under one name): the next id after it.
+        let second = w.spawn((IdKey::new("level:hub/Door"), AiVisible)).id();
+        assert_eq!(w.get::<AiId>(first), Some(&named));
+        assert_eq!(w.get::<AiId>(second), Some(&AiId(named.0 + 1)));
+        // The top of the range wraps to its start.
+        let last = AiId(NAMED_IDS.end - 1);
+        w.spawn((AiVisible, last));
+        let mut index = w.resource_mut::<AiIndex>();
+        assert_eq!(index.allocate_named_from(last), AiId(NAMED_IDS.start));
+        // The counter never hands out an id that stands.
+        index.next = named.0;
+        assert_eq!(index.allocate(), AiId(named.0 + 2));
+    }
+
+    #[test]
+    fn a_machine_with_a_local_range_does_not_read_names() {
+        let mut w = world();
+        w.resource_mut::<AiIndex>().set_local_base(1 << 30);
+        let local = w.spawn((IdKey::new("level:hub/Door"), AiVisible)).id();
+        assert_eq!(w.get::<AiId>(local), Some(&AiId(1 << 30)));
+        // The host's named ids arrive explicit and are kept; they move no counter.
+        let host = w.spawn((AiVisible, AiId::named("level:hub/Door"))).id();
+        assert_eq!(w.get::<AiId>(host), Some(&AiId::named("level:hub/Door")));
+        let index = w.resource::<AiIndex>();
+        assert_eq!(index.next_id(), 1);
+        let gone = index.resolve(AiId::named("level:hub/Lamp")).unwrap_err();
+        assert!(gone.contains("does not exist (no entity of the name"), "{gone}");
+    }
+
+    #[test]
+    fn a_name_makes_the_same_id_on_every_machine() {
+        // FNV-1a, not a hasher seeded per process: a recording of one machine names these.
+        assert_eq!(AiId::named(""), AiId(100_000_000 + (0xcbf2_9ce4_8422_2325_u64 % 900_000_000) as u32));
+        assert_eq!(AiId::named("level:hub/Door"), AiId::named("level:hub/Door"));
+        assert_ne!(AiId::named("level:hub/Door"), AiId::named("level:hub/Door2"));
+        assert!(!AiId(99_999_999).is_named() && AiId(100_000_000).is_named() && !AiId(1_000_000_000).is_named());
+    }
+
+    #[test]
     fn parse_accepts_both_forms() {
+        assert_eq!(AiId::parse(" level:hub/Gate "), Some(AiId::named("level:hub/Gate")), "a name is the id it makes");
         assert_eq!(AiId::parse("e42"), Some(AiId(42)));
         assert_eq!(AiId::parse("42"), Some(AiId(42)));
         assert_eq!(AiId::parse("e0"), None);

@@ -20,7 +20,7 @@ use shards_motion::{ColliderId, ColliderIds};
 
 use crate::library::{request_level, LevelLibrary};
 use crate::spawn::{despawn_level, LevelCounter};
-use crate::tools::{def_of, spawn_level_by_id};
+use crate::tools::{def_of, spawn_level_by_id_at};
 
 /// The levels placed by id and standing now, in the order they were placed. Present while
 /// there is one: a snapshot of a game without any is what it was before they were saved.
@@ -43,6 +43,12 @@ pub struct PlacedLevel {
     /// [`ColliderIds`] when it was placed (or last reloaded): its colliders take the ids from
     /// there on.
     pub first_collider: u32,
+    /// The place it is named by ([`LevelInstance::place`](crate::LevelInstance::place)), which
+    /// its nodes' ids are made from: a load puts it back at the same place, so they come back
+    /// under the same ids. Empty in a snapshot from before places (it takes the label's free
+    /// place, as it did).
+    #[serde(default)]
+    pub place: String,
 }
 
 impl PlacedLevel {
@@ -57,13 +63,14 @@ pub(crate) fn next_collider(world: &World) -> u32 {
 }
 
 /// Records a level placed by id.
-pub(crate) fn record(world: &mut World, instance: u32, id: &str, at: Transform, first_collider: u32) {
+pub(crate) fn record(world: &mut World, instance: u32, id: &str, at: Transform, first_collider: u32, place: String) {
     let placed = PlacedLevel {
         instance,
         id: id.to_owned(),
         translation: at.translation.to_array(),
         rotation: at.rotation.to_array(),
         first_collider,
+        place,
     };
     world.get_resource_or_init::<PlacedLevels>().levels.push(placed);
 }
@@ -149,7 +156,8 @@ pub(crate) fn put_in(world: &mut World, snapshot: &Snapshot) -> Result<Option<St
         if let Some(mut ids) = world.get_resource_mut::<ColliderIds>() {
             ids.restart_at(ColliderId(level.first_collider));
         }
-        spawn_level_by_id(world, &level.id, Some(level.at())).map_err(|e| format!("level {} `{}`: {e}", level.instance, level.id))?;
+        let place = Some(level.place.as_str()).filter(|p| !p.is_empty());
+        spawn_level_by_id_at(world, &level.id, Some(level.at()), place).map_err(|e| format!("level {} `{}`: {e}", level.instance, level.id))?;
     }
     Ok(match saved.levels.len() {
         0 => None,

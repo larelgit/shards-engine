@@ -113,8 +113,9 @@
 //!   nodes, in file node order, **top-level with world-space transforms** (physics reads
 //!   `Transform`; transforms are not propagated inside ticks). Node scale goes into collider
 //!   sizes; entity scale is 1. Nothing is spawned when any node has a problem. Every entity
-//!   has [`FromLevel`] (level, instance, node path). [`despawn_level`] and [`reload_level`]
-//!   work on an instance.
+//!   has [`FromLevel`] (level, instance, node path) and is named `level:<place>/<node path>`
+//!   ([`IdKey`](ai_core::IdKey)), its `AiId` made from that name. [`despawn_level`] and
+//!   [`reload_level`] work on an instance; a reload keeps the place, so the ids come back.
 //! - Content: kind `level` ([`LevelDef`]): `file`, `required_markers`, `at`. The loading gate
 //!   holds the simulation until the files are in ([`LevelLibrary`]).
 //! - [`check_level`]: everything wrong with a file, as `node `Props/Crate.003`: unknown
@@ -128,8 +129,9 @@
 //! region) calls [`request_level`] for each path, holds the simulation with a loading-gate
 //! check on [`LevelLibrary::status`], reads sockets and other markers from
 //! [`LevelAsset::markers`] without spawning anything, and spawns with [`spawn_level_file`]
-//! at the tile's transform (composed with every node's). [`despawn_level`] removes a tile by
-//! its instance number.
+//! at the tile's transform (composed with every node's), or [`spawn_level_file_named`] at a
+//! place of its own (the tile's cell), so that its nodes' ids do not depend on the order the
+//! tiles are placed in. [`despawn_level`] removes a tile by its instance number.
 //!
 //! The tiles of `shards_world` regions (`geometry: Level(path: "tiles/ruin.gltf")`) are
 //! exactly this; this crate does not depend on `shards_world` (nor the other way round), so
@@ -140,7 +142,11 @@
 //! ## Determinism
 //!
 //! Spawning is a pure function of the file and the placement, in a fixed order, so `AiId`s
-//! and `ColliderId`s are the same in every run. `spawn_level` and `level_reload` are
+//! and `ColliderId`s are the same in every run. The `AiId`s are made from the nodes' names
+//! (`level:<place>/<node path>`), not counted: a node added to a level, or a level placed
+//! before another, moves no other entity's id and no randomness keyed by one
+//! (`ai_core::IdKey`). A level's place is its label (its content id), `<label>#2` and on for
+//! the second and later instances standing at once, or the caller's ([`spawn_level_named`]). `spawn_level` and `level_reload` are
 //! actions, so replays record them. The replay check `level` hashes where each level was
 //! placed and the digest of its file: a recording made against another version of a file
 //! diverges at its first check (record the reference again after editing a level). The
@@ -188,10 +194,10 @@ pub use render::LevelVisual;
 #[cfg(feature = "render")]
 pub use render::MoverPicture;
 pub use spawn::{
-    despawn_level, reload_level, spawn_level, spawn_level_as, FromLevel, LevelCounter, LevelInstance, LevelInstances,
+    despawn_level, reload_level, spawn_level, spawn_level_as, spawn_level_named, FromLevel, LevelCounter, LevelInstance, LevelInstances,
     SpawnedLevel,
 };
-pub use tools::{spawn_level_by_id, spawn_level_file, LevelDespawnArgs, LevelInfoArgs, LevelReloadArgs, SpawnLevelArgs};
+pub use tools::{spawn_level_by_id, spawn_level_file, spawn_level_file_named, LevelDespawnArgs, LevelInfoArgs, LevelReloadArgs, SpawnLevelArgs};
 
 /// Version of the engine crates (they share one).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

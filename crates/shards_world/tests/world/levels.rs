@@ -246,8 +246,11 @@ fn the_start_region_waits_for_its_level_files_and_stands_before_the_hero() {
     assert_eq!(region(&app).manifest.region, "ruins");
     let hero = common::hero(&mut app);
     let hero_id = *app.world().get::<AiId>(hero).unwrap();
+    // The region's entities are named (their ids made from `<region>@<seed>/...`): they take no counted id, so the
+    // hero is the first.
     let parts: Vec<AiId> = app.world_mut().query_filtered::<&AiId, With<RegionPart>>().iter(app.world()).copied().collect();
-    assert!(!parts.is_empty() && parts.iter().all(|id| *id < hero_id), "region ids come first: {parts:?} < {hero_id}");
+    assert!(!parts.is_empty() && parts.iter().all(|id| id.is_named()), "the region's ids are named: {parts:?}");
+    assert_eq!(hero_id, AiId(1));
     assert!(pos(&app, hero).distance(region(&app).spawn_point(0)) < 0.01, "the hero stands at the spawn");
 }
 

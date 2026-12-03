@@ -92,7 +92,7 @@ pub use describe::{
 };
 pub use dev::{DevCommand, DevEntry, DevLine, DevMenu};
 pub use failures::{ai_core_error_handler, AiFailures, SystemFailure};
-pub use id::{label, AiId, AiImportance, AiIndex, AiLandmark, AiPlayer, AiVisible, LandmarkCategory, NoTombstone};
+pub use id::{label, AiId, AiImportance, AiIndex, AiLandmark, AiPlayer, AiVisible, IdKey, LandmarkCategory, NoTombstone, NAMED_IDS};
 pub use coverage::AiCoverage;
 pub use heavy::{HeavyConfig, HeavyFailure, HeavyTwin};
 pub use hold::{ClockHold, PresentationHolds};
@@ -119,7 +119,7 @@ pub use tools::{
 pub mod prelude {
     pub use crate::{
         label, AiAppExt, AiCamera, AiCorePlugin, AiId, AiImportance, AiKind, AiLandmark, AiOccluder, AiPlayer, AiVisible, Call,
-        Caller, DetRng, Id, NoArgs, Scope, SimConfig, SimRng, SimSet, SimTick, ToolResult,
+        Caller, DetRng, Id, IdKey, NoArgs, Scope, SimConfig, SimRng, SimSet, SimTick, ToolResult,
     };
 }
 
