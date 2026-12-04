@@ -7,6 +7,8 @@
 //!   drew, clearing only the depth (`Camera3d`'s default), so the model is drawn over the world and never
 //!   inside a wall. It mirrors the world camera's anti-aliasing, tone mapping and grade, so that the two
 //!   share one main texture. The UI goes to the camera that draws last, so the HUD is over the arms.
+//!   It is switched off while a scene camera shot (K3) plays, unless the shot says `view_model: true`
+//!   ([`Shots::hides_view_model`]): then it rides on with the camera the shot moves, the roll included.
 //! - **Over an HDR world camera** (a bloom) it still draws without HDR, as it does over one without: its
 //!   materials tone map in their shaders and take the world camera's grade (its exposure; [`ColorGrading`]
 //!   is drawn in full only in HDR), so the arms are drawn as they were before the world went HDR. The two
@@ -123,8 +125,9 @@ fn sync_view_model(
     }
     let Some(db) = db else { return };
     let player = players.single().ok();
-    // A scene camera shot (K3) has the view: the arms are not drawn over it.
-    let in_shot = shots.is_some_and(|s| s.playing().is_some());
+    // A scene camera shot (K3) has the view: the arms are not drawn over it, unless it is the head's own motion
+    // (`view_model: true`), when they ride on with the camera it moves.
+    let shot_hides = shots.is_some_and(|s| s.hides_view_model());
     for (world, first, world_camera, hdr, msaa, tonemapping, world_grading) in &worlds {
         let subject = if first.target == Entity::PLACEHOLDER { player } else { Some(first.target) };
         let shown = subject.and_then(|body| {
@@ -164,7 +167,7 @@ fn sync_view_model(
         };
         let camera = match existing {
             Some((camera, _, mut cam, mut proj, has_hdr, has_msaa, has_tone, has_grading)) => {
-                let active = world_camera.is_active && !in_shot;
+                let active = world_camera.is_active && !shot_hides;
                 if cam.order != world_camera.order + 1 || cam.is_active != active {
                     cam.order = world_camera.order + 1;
                     cam.is_active = active;
@@ -203,7 +206,7 @@ fn sync_view_model(
                     Name::new("view model camera"),
                     ViewModelCamera,
                     Camera3d::default(),
-                    Camera { order: world_camera.order + 1, is_active: world_camera.is_active && !in_shot, clear_color: clear, output_mode: output, ..default() },
+                    Camera { order: world_camera.order + 1, is_active: world_camera.is_active && !shot_hides, clear_color: clear, output_mode: output, ..default() },
                     projection,
                     RenderLayers::layer(VIEW_MODEL_LAYER),
                     Transform::IDENTITY,

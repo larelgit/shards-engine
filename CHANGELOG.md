@@ -66,6 +66,26 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- Scene cameras (K3) that roll and keep the first-person view model (the manual's "Scene cameras (K3)"): a shot's key
+  may say `roll_deg` (degrees, -180 to 180, default 0), the camera turned about its line of sight after it looks at
+  `look`. Positive tips the picture's right side down (the head's right ear toward its shoulder, so the world's horizon
+  rises on the right of the picture; the sign of the first-person lean). The roll moves between keys as the field of
+  view does (the later key's `ease`, held before a `cut`, in degrees as written), is carried by `ShotFrame::roll_deg`
+  and is applied in `ShotFrame::pose`; the blends in and out turn the whole rotation. A shot may say
+  `view_model: true` (default `false`): the first-person view model's camera, which a shot switches off, stays on
+  while it plays, so a first-person scene whose camera is the head's own motion keeps the arms drawn, riding on the
+  shot's pose (its roll included) with their own field of view. `Shots::hides_view_model()` says whether the shot
+  playing hides them, and the view model reads it instead of "a shot plays"; the look input, the first-person camera
+  and the `lock_on` button stand down for every shot as before. Both fields are left out of a shot's written form at
+  their defaults, so a shot that says neither keeps its JSON and the content hash, and plays to the bit as it did.
+  `--check-content` names a roll outside -180 to 180 or not finite. Presentation only: no replay changes.
+  **Breaking:** a `ShotKey` or a `ShotFrame` written in Rust as a struct literal needs the new `roll_deg`, a
+  `ShotDef` without `..default()` the new `view_model`. Tests: `camera::shot` (+5: the roll between keys and before a
+  cut, its sign by where the camera's right and up point, its range, an old shot read, written and posed to the bit,
+  `Shots::hides_view_model`), `tests/motion/camera/shot.rs` (+2, `render`: a rolled shot on the camera; a shot that
+  keeps the view model still holds the look and the lock-on button), `camera_content.rs` (a roll out of range named
+  with its file), `crates/shards/tests/action_render/view_model.rs` (+1: a shot switches the view model's camera off
+  and back on, and one with `view_model: true` keeps it on, rolled with the shot, with its own field of view).
 - Named ids: an entity's `AiId`, and so the randomness keyed by it (`SimRng::stream`), can follow its name instead of
   how many entities were spawned before it (`ai_core::IdKey`, `AiId::named`, `ai_core::NAMED_IDS`). An entity that
   carries an `IdKey` when its id is assigned gets an id made from the name (FNV-1a into `e100000000`..`e999999999`,

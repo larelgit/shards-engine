@@ -124,7 +124,8 @@ fn first_person_look(
 ) {
     let axis = state.axis("look");
     // A scene camera shot (K3) holds the view: the look input turns nothing until it ends, as the orbit camera's
-    // does not, and a turn made meanwhile must not show when the shot is over. A replay that plays is the recording's.
+    // does not, and a turn made meanwhile must not show when the shot is over; a shot that keeps the view model
+    // (`view_model: true`) holds it too. A replay that plays is the recording's.
     if replay.is_some_and(|r| r.is_playing()) || shots.is_some_and(|s| s.playing().is_some()) {
         return;
     }
@@ -196,7 +197,7 @@ fn first_person_camera(
     visuals: Query<&Interpolated>,
     mut cameras: Query<(&mut FirstPersonCamera, &mut Transform, Option<&mut Projection>)>,
 ) {
-    // A scene camera shot plays (K3): it has the camera.
+    // A scene camera shot plays (K3): it has the camera, one that keeps the view model (`view_model: true`) too.
     if shots.as_ref().is_some_and(|s| s.playing().is_some()) {
         return;
     }

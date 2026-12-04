@@ -42,6 +42,19 @@ const ARMS: &str = r#"{ "arms": (
     actions: {"light_1": "slash"},
 ) }"#;
 
+/// Two still views of a minute: `cut_away` leaves the eye (the arms are not drawn over it, the default), `head`
+/// is the head's own motion, rolled 10° (it keeps them). Neither blends out, so a cancel ends it at once.
+const SHOTS: &str = r#"{
+    "cut_away": (keys: [
+        (at: 0.0, eye: At((0.0, 3.0, 6.0)), look: At((0.0, 1.0, 0.0))),
+        (at: 60.0, eye: At((0.0, 3.0, 6.0)), look: At((0.0, 1.0, 0.0))),
+    ], blend_out_s: 0.0),
+    "head": (keys: [
+        (at: 0.0, eye: At((0.0, 1.6, 0.0)), look: At((0.0, 1.6, -5.0)), roll_deg: 10.0),
+        (at: 60.0, eye: At((0.0, 1.6, 0.0)), look: At((0.0, 1.6, -5.0)), roll_deg: 10.0),
+    ], blend_out_s: 0.0, view_model: true),
+}"#;
+
 struct World3 {
     app: App,
     hero: Entity,
@@ -55,6 +68,7 @@ fn scene(name: &str) -> World3 {
         ("content/combat/movesets.moveset.ron", MOVESETS),
         ("content/anim/arms.animset.ron", ARMS),
         ("content/anim/arms.view_model.ron", VIEW_MODELS),
+        ("content/scenes.shot.ron", SHOTS),
     ] {
         std::fs::write(dir.join(Path::new(path)), text).unwrap();
     }
@@ -184,6 +198,49 @@ fn a_weapon_switch_swaps_the_view_model_and_a_body_with_none_shows_none() {
     app.update();
     app.update();
     assert!(rigs(&mut app).is_empty() && view_cameras(&mut app).is_empty());
+}
+
+#[test]
+fn a_scene_shot_switches_the_view_model_camera_off_unless_it_keeps_the_view_model() {
+    use std::collections::BTreeMap;
+
+    use shards::motion::camera::{shot, Shots, ThirdPersonCamera};
+
+    let World3 { mut app, camera, .. } = scene("action_render_view_model_shot");
+    // A shot plays on the orbit camera's entity, which the first-person camera shares (`mode: FirstPerson`).
+    app.world_mut().entity_mut(camera).insert(ThirdPersonCamera::default());
+    app.update();
+    app.update();
+    let vm = view_cameras(&mut app)[0];
+    let active = |app: &App| app.world().get::<Camera>(vm).unwrap().is_active;
+    let playing = |app: &App| app.world().resource::<Shots>().playing().map(str::to_owned);
+    assert!(active(&app), "the arms are drawn");
+    let none = BTreeMap::new();
+
+    // A shot that leaves the eye: the arms are not drawn over it, and are again when it ends.
+    shot::play(app.world_mut(), "cut_away", &none).unwrap();
+    app.update();
+    assert_eq!(playing(&app).as_deref(), Some("cut_away"));
+    assert!(!active(&app), "the view model camera is off while the shot plays");
+    assert!(shot::cancel(app.world_mut()));
+    app.update();
+    assert_eq!(playing(&app), None);
+    assert!(active(&app), "and on again after it");
+
+    // The head's own motion: the arms stay, on the camera the shot moves, turned by its roll, with their own view.
+    shot::play(app.world_mut(), "head", &none).unwrap();
+    app.update();
+    app.update();
+    assert_eq!(playing(&app).as_deref(), Some("head"));
+    assert!(active(&app), "a shot with `view_model: true` keeps the view model camera on");
+    let right = app.world().get::<GlobalTransform>(vm).unwrap().right();
+    assert!((right.y + ops::sin(10f32.to_radians())).abs() < 1e-3, "the arms roll with the shot, right side down: {right:?}");
+    let Some(Projection::Perspective(p)) = app.world().get::<Projection>(vm) else { panic!("perspective") };
+    assert!((p.fov - 60f32.to_radians()).abs() < 1e-5, "the view model's own field of view: {}", p.fov.to_degrees());
+    assert_eq!(view_cameras(&mut app), vec![vm], "the same camera throughout");
+    assert!(shot::cancel(app.world_mut()));
+    app.update();
+    assert!(active(&app));
 }
 
 #[test]
