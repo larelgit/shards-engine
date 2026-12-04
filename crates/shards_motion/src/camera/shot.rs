@@ -1,5 +1,6 @@
-//! Scene cameras (K3): a shot is a short camera move a game plays over its third-person camera, a
-//! scene of half a minute or a boss's entrance of a few seconds (GDD §6.3, §15.1).
+//! Scene cameras (K3): a shot is a short camera move a game plays over its third-person camera (or
+//! over a first-person camera on the same entity, `mode: FirstPerson`), a scene of half a minute or
+//! a boss's entrance of a few seconds (GDD §6.3, §15.1).
 //!
 //! ```ron
 //! // content/scenes/warden_intro.shot.ron
@@ -8,22 +9,49 @@
 //!         keys: [
 //!             (at: 0.0, eye: On(role: "boss", offset: (0.0, 2.0, -7.0), local: true), look: On(role: "boss", offset: (0.0, 3.0, 0.0))),
 //!             (at: 4.0, eye: On(role: "boss", offset: (2.0, 1.0, -4.0), local: true), look: On(role: "boss", offset: (0.0, 4.0, 0.0)),
-//!              fov_deg: 45.0, ease: InOut),
+//!              fov_deg: 45.0, roll_deg: 8.0, ease: InOut),
 //!             (at: 4.5, eye: At((0.0, 3.0, 12.0)), look: On(role: "hero"), cut: true),
 //!             (at: 6.0, eye: At((0.0, 2.0, 9.0)), look: On(role: "hero", offset: (0.0, 1.5, 0.0))),
 //!         ],
 //!         blend_in_s: 0.5,
 //!         blend_out_s: 0.8,
 //!     ),
+//!     // A first-person scene whose camera is the head's own motion: the arms stay drawn.
+//!     "head_shake": (
+//!         keys: [
+//!             (at: 0.0, eye: On(role: "hero", offset: (0.0, 1.6, 0.0), local: true), look: On(role: "hero", offset: (0.0, 1.6, -5.0), local: true)),
+//!             (at: 0.4, eye: On(role: "hero", offset: (0.05, 1.58, 0.0), local: true), look: On(role: "hero", offset: (0.4, 1.5, -5.0), local: true),
+//!              roll_deg: 12.0, ease: InOut),
+//!             (at: 1.0, eye: On(role: "hero", offset: (0.0, 1.6, 0.0), local: true), look: On(role: "hero", offset: (0.0, 1.6, -5.0), local: true),
+//!              roll_deg: -6.0, ease: InOut),
+//!         ],
+//!         view_model: true,
+//!     ),
 //! }
 //! ```
 //!
 //! - **Keys.** Each key says where the camera stands (`eye`) and what it looks at (`look`) at `at`
 //!   seconds from the start, and optionally its field of view (`fov_deg`; without one, the
-//!   player's). Between two keys the camera moves from one to the other, `ease` (`Linear` or
-//!   `InOut`) shaping the move into the later one; a key that is a `cut` is jumped to at its time
-//!   (the camera holds the key before it until then). Before the first key the camera holds the
-//!   first; the shot ends at the last.
+//!   player's) and its roll (`roll_deg`, below). Between two keys the camera moves from one to the
+//!   other, `ease` (`Linear` or `InOut`) shaping the move into the later one; a key that is a `cut`
+//!   is jumped to at its time (the camera holds the key before it until then). Before the first key
+//!   the camera holds the first; the shot ends at the last.
+//! - **Roll.** `roll_deg` (-180 to 180, default 0) turns the camera about its line of sight after
+//!   it looks at `look`: **positive tips the picture's right side down**, as a head rolls its right
+//!   ear toward its shoulder, so the world's horizon rises on the right of the picture (`roll_deg:
+//!   8.0` above). It is the sign of the first-person lean ([`view_rotation`](super::view_rotation)):
+//!   positive is to the right. It moves between keys as the field of view does, in degrees as
+//!   written: from 170 to -170 it turns the long way, through 0. A shot whose keys have none plays
+//!   as it did before rolls existed, to the bit.
+//! - **The first-person view model.** A shot hides the arms (the view model's camera is switched
+//!   off) unless it says `view_model: true`: a shot that is the head's own motion in a first-person
+//!   scene keeps them drawn (`head_shake` above). The view model's camera rides on the camera the
+//!   shot moves, so the arms turn with the shot's pose, its roll included, and keep their own field
+//!   of view; the body's actions still animate them. Nothing else changes: the look input turns
+//!   nothing, the lock-on button lets go of nothing and the shot has the camera, whichever the flag.
+//!   Over a first-person camera the blend out does not go back to the eye (the first-person camera
+//!   places nothing until the shot is over): the view holds where the shot ended for `blend_out_s`,
+//!   then is at the eye. A shot that is the head's own motion ends at the eye, `blend_out_s: 0.0`.
 //! - **Points.** `At((x, y, z))` is a place in the world. `On(role:, offset:, local:)` is a place
 //!   on a body the game names when it plays the shot (`boss`, `hero`): its position plus `offset`,
 //!   turned with the body when `local` (its forward is `-z`). A body that goes away while the shot
@@ -132,6 +160,11 @@ pub struct ShotKey {
     /// The field of view (degrees, 10 to 120). `None`: the player's.
     #[serde(default)]
     pub fov_deg: Option<f32>,
+    /// The camera turned about its line of sight (degrees, -180 to 180; 0, level, by default):
+    /// positive tips the picture's right side down (the head's right ear toward its shoulder).
+    /// Moved between keys as the field of view is. Left out of the written form at 0.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub roll_deg: f32,
     /// How the move from the key before eases into this one.
     #[serde(default)]
     pub ease: Ease,
@@ -152,12 +185,27 @@ pub struct ShotDef {
     pub blend_out_s: f32,
     /// Whether [`stop`] (the game's skip button) may end it early.
     pub skippable: bool,
+    /// Whether the first-person view model (the arms) stays drawn while it plays: a shot that is
+    /// the head's own motion. `false`, the default: the arms are not drawn over it. Left out of
+    /// the written form when `false`.
+    #[serde(skip_serializing_if = "is_false")]
+    pub view_model: bool,
 }
 
 impl Default for ShotDef {
     fn default() -> Self {
-        Self { keys: Vec::new(), blend_in_s: 0.0, blend_out_s: 0.5, skippable: true }
+        Self { keys: Vec::new(), blend_in_s: 0.0, blend_out_s: 0.5, skippable: true, view_model: false }
     }
+}
+
+// A field at its default is not written, so a shot written before the field existed keeps the
+// JSON it always had (the content hash the co-op handshake compares covers every definition).
+fn is_zero(v: &f32) -> bool {
+    *v == 0.0
+}
+
+fn is_false(v: &bool) -> bool {
+    !*v
 }
 
 impl ContentDef for ShotDef {
@@ -229,6 +277,9 @@ impl ShotDef {
             {
                 out.push(format!("{name}.fov_deg {fov}: 10 to 120 degrees"));
             }
+            if !(key.roll_deg.is_finite() && (-180.0..=180.0).contains(&key.roll_deg)) {
+                out.push(format!("{name}.roll_deg {}: -180 to 180 degrees", key.roll_deg));
+            }
         }
         for (name, s) in [("blend_in_s", self.blend_in_s), ("blend_out_s", self.blend_out_s)] {
             if !(s.is_finite() && (0.0..=BLEND_MAX_S).contains(&s)) {
@@ -246,6 +297,8 @@ pub struct ShotFrame {
     pub look: Vec3,
     /// Degrees.
     pub fov_deg: f32,
+    /// Degrees about the line of sight; positive tips the picture's right side down.
+    pub roll_deg: f32,
 }
 
 /// A camera's place, turn and field of view (radians): what a blend mixes.
@@ -257,10 +310,14 @@ pub struct ShotPose {
 }
 
 impl ShotFrame {
-    /// The camera at `eye` looking at `look` (up is `+y`).
+    /// The camera at `eye` looking at `look` (up is `+y`), then turned `roll_deg` about its line of
+    /// sight: a turn about its own `-z` (forward), so its right (`+x`) tips down for a positive roll.
     pub fn pose(&self) -> ShotPose {
         let tf = Transform::from_translation(self.eye).looking_at(self.look, Vec3::Y);
-        ShotPose { at: tf.translation, rotation: tf.rotation, fov: self.fov_deg.to_radians() }
+        // No roll leaves the look-at's rotation as it was, to the bit.
+        let rotation =
+            if self.roll_deg == 0.0 { tf.rotation } else { tf.rotation * Quat::from_rotation_z(-self.roll_deg.to_radians()) };
+        ShotPose { at: tf.translation, rotation, fov: self.fov_deg.to_radians() }
     }
 }
 
@@ -271,9 +328,10 @@ pub fn sample(def: &ShotDef, t: f32, roles: &BTreeMap<String, Transform>, base_f
         eye: key.eye.resolve(roles),
         look: key.look.resolve(roles),
         fov_deg: key.fov_deg.unwrap_or(base_fov_deg),
+        roll_deg: key.roll_deg,
     };
     let Some(first) = def.keys.first() else {
-        return ShotFrame { eye: Vec3::ZERO, look: Vec3::NEG_Z, fov_deg: base_fov_deg };
+        return ShotFrame { eye: Vec3::ZERO, look: Vec3::NEG_Z, fov_deg: base_fov_deg, roll_deg: 0.0 };
     };
     let Some(i) = def.keys.iter().rposition(|k| k.at <= t) else {
         return frame(first);
@@ -285,7 +343,12 @@ pub fn sample(def: &ShotDef, t: f32, roles: &BTreeMap<String, Transform>, base_f
         Some(to) => {
             let s = to.ease.apply((t - from.at) / (to.at - from.at).max(1e-6));
             let (a, b) = (frame(from), frame(to));
-            ShotFrame { eye: a.eye.lerp(b.eye, s), look: a.look.lerp(b.look, s), fov_deg: a.fov_deg + (b.fov_deg - a.fov_deg) * s }
+            ShotFrame {
+                eye: a.eye.lerp(b.eye, s),
+                look: a.look.lerp(b.look, s),
+                fov_deg: a.fov_deg + (b.fov_deg - a.fov_deg) * s,
+                roll_deg: a.roll_deg + (b.roll_deg - a.roll_deg) * s,
+            }
         }
     }
 }
@@ -344,6 +407,13 @@ impl Shots {
     /// The id of the shot playing (its blend out too).
     pub fn playing(&self) -> Option<&str> {
         self.playing.as_ref().map(|p| p.id.as_str())
+    }
+
+    /// Whether the shot playing (its blend out too) keeps the first-person view model off the
+    /// screen: one plays and it does not say `view_model: true`. With none playing, `false`: the
+    /// arms are the first-person camera's to draw.
+    pub fn hides_view_model(&self) -> bool {
+        self.playing.as_ref().is_some_and(|p| !p.def.view_model)
     }
 }
 
@@ -668,7 +738,137 @@ mod tests {
     use super::*;
 
     fn key(at: f32, eye: Vec3, cut: bool) -> ShotKey {
-        ShotKey { at, eye: ShotPoint::At(eye), look: ShotPoint::At(Vec3::ZERO), fov_deg: None, ease: Ease::Linear, cut }
+        ShotKey { at, eye: ShotPoint::At(eye), look: ShotPoint::At(Vec3::ZERO), fov_deg: None, roll_deg: 0.0, ease: Ease::Linear, cut }
+    }
+
+    /// A quaternion's bits, so that `-0.0` and `0.0` differ.
+    fn bits(q: Quat) -> [u32; 4] {
+        q.to_array().map(f32::to_bits)
+    }
+
+    #[test]
+    fn a_roll_moves_between_keys_as_the_field_of_view_does_and_holds_before_a_cut() {
+        let def = ShotDef {
+            keys: vec![
+                key(0.0, Vec3::new(0.0, 0.0, 10.0), false),
+                ShotKey { roll_deg: 20.0, ..key(2.0, Vec3::new(0.0, 0.0, 10.0), false) },
+                ShotKey { roll_deg: -10.0, ease: Ease::InOut, ..key(4.0, Vec3::new(0.0, 0.0, 10.0), false) },
+                ShotKey { roll_deg: 30.0, ..key(5.0, Vec3::new(0.0, 0.0, 10.0), true) },
+            ],
+            ..default()
+        };
+        let none = BTreeMap::new();
+        let roll = |t: f32| sample(&def, t, &none, 70.0).roll_deg;
+        assert_eq!(roll(1.0), 10.0, "half way, linear");
+        assert_eq!(roll(2.0), 20.0, "at the key");
+        assert!((roll(2.5) - (20.0 - 30.0 * 0.15625)).abs() < 1e-4, "a quarter of the way, smoothstep: {}", roll(2.5));
+        assert_eq!(roll(4.9), -10.0, "a cut: the key before is held until its time");
+        assert_eq!(roll(5.0), 30.0, "and jumped to at it");
+        assert_eq!(roll(9.0), 30.0, "the last key is held");
+    }
+
+    #[test]
+    fn a_positive_roll_tips_the_pictures_right_side_down() {
+        let level = ShotFrame { eye: Vec3::ZERO, look: Vec3::NEG_Z, fov_deg: 70.0, roll_deg: 0.0 };
+        let rolled = |roll_deg: f32| ShotFrame { roll_deg, ..level }.pose().rotation;
+        // Level and looking along -z: the camera's right is +x and its up +y.
+        assert!((level.pose().rotation * Vec3::X - Vec3::X).length() < 1e-6);
+        // A quarter turn: the right points down and the up to the right (the head's right ear on its shoulder).
+        let quarter = rolled(90.0);
+        assert!((quarter * Vec3::X - Vec3::NEG_Y).length() < 1e-6, "right: {}", quarter * Vec3::X);
+        assert!((quarter * Vec3::Y - Vec3::X).length() < 1e-6, "up: {}", quarter * Vec3::Y);
+        assert!((quarter * Vec3::NEG_Z - Vec3::NEG_Z).length() < 1e-6, "about the line of sight: the view looks where it did");
+        // A little: the right tips down by the roll, and the world's up leans to the picture's left, so its horizon rises on the right.
+        let little = rolled(10.0);
+        let right = little * Vec3::X;
+        assert!(right.y < 0.0 && (right.angle_between(Vec3::X).to_degrees() - 10.0).abs() < 1e-3, "{right}");
+        assert!((little * Vec3::Y).x > 0.0);
+        assert!((little.inverse() * Vec3::Y).x < 0.0, "the world's up, seen from the camera");
+        assert!((rolled(-10.0) * Vec3::X).y > 0.0, "a negative roll tips the other way");
+
+        // Any line of sight: the view keeps its direction, its right tips below the level right and its up toward it.
+        let aslant = ShotFrame { eye: Vec3::new(1.0, 2.0, 3.0), look: Vec3::new(4.0, 1.0, -2.0), fov_deg: 50.0, roll_deg: 0.0 };
+        let (flat, tipped) = (aslant.pose().rotation, ShotFrame { roll_deg: 15.0, ..aslant }.pose().rotation);
+        assert!((tipped * Vec3::NEG_Z - flat * Vec3::NEG_Z).length() < 1e-6);
+        assert!((tipped * Vec3::X).dot(flat * Vec3::Y) < 0.0, "the right tips down");
+        assert!((tipped * Vec3::Y).dot(flat * Vec3::X) > 0.0, "the up tips to the right");
+        assert_eq!(ShotFrame { roll_deg: 15.0, ..aslant }.pose().at, aslant.eye);
+    }
+
+    #[test]
+    fn a_roll_past_half_a_turn_or_not_a_number_is_refused() {
+        let def = ShotDef {
+            keys: vec![
+                ShotKey { roll_deg: 180.0, ..key(0.0, Vec3::Z, false) },
+                ShotKey { roll_deg: -180.0, ..key(1.0, Vec3::Z, false) },
+                ShotKey { roll_deg: 180.5, ..key(2.0, Vec3::Z, false) },
+                ShotKey { roll_deg: -200.0, ..key(3.0, Vec3::Z, false) },
+                ShotKey { roll_deg: f32::NAN, ..key(4.0, Vec3::Z, false) },
+            ],
+            ..default()
+        };
+        assert_eq!(
+            def.problems(),
+            [
+                "keys[2].roll_deg 180.5: -180 to 180 degrees",
+                "keys[3].roll_deg -200: -180 to 180 degrees",
+                "keys[4].roll_deg NaN: -180 to 180 degrees"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_shot_written_before_rolls_and_the_view_model_reads_writes_and_plays_as_it_did() {
+        let text = r#"(
+            keys: [
+                (at: 0.0, eye: At((0.0, 5.0, 10.0)), look: At((1.0, 0.5, -2.0))),
+                (at: 2.0, eye: At((10.0, 5.0, 10.0)), look: At((-3.0, 1.0, 0.0)), fov_deg: Some(40.0), ease: InOut),
+                (at: 3.0, eye: At((-2.0, 7.0, 1.0)), look: At((0.0, 0.0, 0.0)), cut: true),
+            ],
+            blend_out_s: 1.0,
+        )"#;
+        let def: ShotDef = ron::from_str(text).unwrap();
+        assert!(def.keys.iter().all(|k| k.roll_deg == 0.0) && !def.view_model, "level, and the arms not drawn over it");
+        // Written as it always was: the content hash of a shot that says neither does not move.
+        let json = serde_json::to_value(&def).unwrap();
+        let fields = |v: &serde_json::Value| v.as_object().unwrap().keys().cloned().collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>();
+        assert_eq!(fields(&json), ["blend_in_s", "blend_out_s", "keys", "skippable"]);
+        assert_eq!(fields(&json["keys"][1]), ["at", "cut", "ease", "eye", "fov_deg", "look"]);
+        // Its pose, to the bit, is the look-at's with `+y` up, as it was before a shot could roll.
+        let none = BTreeMap::new();
+        for t in [0.0, 0.7, 1.3, 2.0, 2.5, 3.0, 4.0] {
+            let frame = sample(&def, t, &none, 70.0);
+            let before = Transform::from_translation(frame.eye).looking_at(frame.look, Vec3::Y);
+            let pose = frame.pose();
+            assert_eq!((bits(pose.rotation), pose.at), (bits(before.rotation), before.translation), "at {t} s");
+            assert_eq!(pose.fov.to_bits(), frame.fov_deg.to_radians().to_bits());
+        }
+        // And the new fields are written when they say something.
+        let rolled = ShotDef { keys: vec![ShotKey { roll_deg: 5.0, ..def.keys[0].clone() }], view_model: true, ..def };
+        let json = serde_json::to_value(&rolled).unwrap();
+        assert_eq!((json["keys"][0]["roll_deg"].as_f64(), json["view_model"].as_bool()), (Some(5.0), Some(true)));
+        let back: ShotDef = ron::from_str(&ron::to_string(&rolled).unwrap()).unwrap();
+        assert_eq!(back, rolled);
+    }
+
+    #[test]
+    fn only_a_shot_that_does_not_keep_the_view_model_hides_it() {
+        let mut shots = Shots::default();
+        assert!(!shots.hides_view_model(), "no shot: the first-person camera's to draw");
+        let playing = |view_model: bool| Playing {
+            id: "scene".into(),
+            def: ShotDef { keys: vec![key(0.0, Vec3::Z, false)], view_model, ..default() },
+            roles: BTreeMap::new(),
+            seen: BTreeMap::new(),
+            started: 0.0,
+            from: BTreeMap::new(),
+            shown: BTreeMap::new(),
+            ending: None,
+        };
+        shots.playing = Some(playing(false));
+        assert!(shots.hides_view_model(), "a shot hides the arms by default");
+        shots.playing = Some(playing(true));
+        assert!(!shots.hides_view_model(), "one that is the head's own motion keeps them");
     }
 
     #[test]

@@ -18,7 +18,23 @@ use super::{cam, halfway_scene, id, tap_lock, target, timed_scene, Scene};
 /// - `follow`: 4 m south of the boss and 2 m up, looking at it, for 10 s; the default blend out.
 /// - `locked`: a still view that cannot be skipped, with no blend out.
 /// - `brief`: a still view far above and behind, 1 s long with a 3 s blend in: it ends first.
+/// - `tilted`: a still view north from 10 m south and 5 m up that rolls from level to 20° over 2 s.
+/// - `head`: the same view, rolled -8° to 12° over 4 s, that keeps the first-person view model.
 const SHOTS: &str = r#"{
+    "tilted": (
+        keys: [
+            (at: 0.0, eye: At((0.0, 5.0, 10.0)), look: At((0.0, 5.0, 0.0))),
+            (at: 2.0, eye: At((0.0, 5.0, 10.0)), look: At((0.0, 5.0, 0.0)), roll_deg: 20.0),
+        ],
+        blend_out_s: 0.0,
+    ),
+    "head": (
+        keys: [
+            (at: 0.0, eye: At((0.0, 5.0, 10.0)), look: At((0.0, 5.0, 0.0)), roll_deg: -8.0),
+            (at: 4.0, eye: At((0.0, 5.0, 10.0)), look: At((0.0, 5.0, 0.0)), roll_deg: 12.0),
+        ],
+        view_model: true,
+    ),
     "intro": (
         keys: [
             (at: 0.0, eye: At((0.0, 5.0, 10.0)), look: On(role: "boss")),
@@ -260,6 +276,72 @@ fn a_shot_shorter_than_its_blend_in_goes_back_from_where_the_blend_got_to() {
     assert!(closest > way * 0.5, "{closest} of {way}");
     assert_eq!(ended(&s), [("brief".to_owned(), false)]);
     assert!(near(pose(&s).0, orbit_at));
+}
+
+/// How far the camera is rolled (degrees; positive: its right side down), and its line of sight.
+fn roll(s: &Scene) -> (f32, Vec3) {
+    let tf = s.app.world().get::<Transform>(s.camera).unwrap();
+    let level_right = tf.forward().cross(Vec3::Y).normalize();
+    let tipped = tf.right().angle_between(level_right).to_degrees();
+    (if tf.right().y < 0.0 { tipped } else { -tipped }, *tf.forward())
+}
+
+#[test]
+fn a_shot_rolls_the_camera_about_its_line_of_sight() {
+    let mut s = shots();
+    ok(&mut s, "play_shot", json!({"id": "tilted"}));
+    frames(&mut s, 10);
+    let (tipped, sight) = roll(&s);
+    assert!((tipped - 10.0).abs() < 1e-2, "a second in: half way to 20°, the right side down: {tipped}");
+    assert!(near(sight, Vec3::NEG_Z), "still looking north: {sight}");
+    let up = s.app.world().get::<Transform>(s.camera).unwrap().up();
+    assert!(up.x > 0.0, "the top of the picture tips to the right: {up:?}");
+    frames(&mut s, 9);
+    assert!((roll(&s).0 - 19.0).abs() < 1e-2, "{:?}", roll(&s));
+    // At its last key it ends at once (no blend out), and the orbit camera is level again.
+    frames(&mut s, 1);
+    assert_eq!(playing(&s), None);
+    let right = s.app.world().get::<Transform>(s.camera).unwrap().right();
+    assert!(right.y.abs() < 1e-5, "level: {right:?}");
+}
+
+#[test]
+fn a_shot_that_keeps_the_view_model_holds_the_view_as_any_shot_does() {
+    use shards_core::Intent;
+    use shards_motion::camera::FirstPersonCamera;
+    let mut s = shots();
+    s.app.world_mut().entity_mut(s.camera).insert(FirstPersonCamera::default());
+    let look = |s: &Scene| s.app.world().get::<Intent>(s.player).unwrap().look;
+    let mouse = |s: &mut Scene, x: f32| {
+        s.app.insert_resource(AccumulatedMouseMotion { delta: Vec2::new(x, 0.0) });
+        s.app.update();
+        s.app.insert_resource(AccumulatedMouseMotion::default());
+    };
+    let hides = |s: &Scene| s.app.world().resource::<Shots>().hides_view_model();
+    mouse(&mut s, 40.0);
+    let before = look(&s).expect("the mouse turned the look");
+    assert!(!hides(&s), "no shot: the arms are the first-person camera's");
+
+    let boss = id(&s.app, s.near).to_string();
+    ok(&mut s, "play_shot", json!({"id": "intro", "role.boss": boss}));
+    assert!(hides(&s), "a shot hides the arms by default");
+    ok(&mut s, "play_shot", json!({"id": "head"}));
+    assert!(!hides(&s), "one that is the head's own motion keeps them");
+    frames(&mut s, 3);
+    assert!((roll(&s).0 + 6.5).abs() < 1e-2, "the shot has the camera, its roll too (-8° + 20° x 0.3/4): {:?}", roll(&s));
+    // The rest is as for any shot: the look input turns nothing, the lock-on button lets go of nothing.
+    mouse(&mut s, 400.0);
+    assert_eq!(look(&s), Some(before));
+    let held = id(&s.app, s.near);
+    s.app.world_mut().get_mut::<Intent>(s.player).unwrap().target = Some(held);
+    s.app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::Tab);
+    s.app.update();
+    s.app.world_mut().resource_mut::<ButtonInput<KeyCode>>().release(KeyCode::Tab);
+    s.app.update();
+    assert_eq!(s.app.world().get::<Intent>(s.player).unwrap().target, Some(held));
+    ok(&mut s, "stop_shot", json!({}));
+    frames(&mut s, 10);
+    assert_eq!((playing(&s), hides(&s)), (None, false));
 }
 
 #[test]

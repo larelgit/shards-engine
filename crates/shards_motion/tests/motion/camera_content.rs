@@ -135,7 +135,7 @@ fn a_shot_plays_only_where_the_game_is_drawn_and_a_bad_one_names_its_file_and_ke
             "still": (keys: [(at: 0.0, eye: At((0.0, 5.0, 5.0)), look: At((0.0, 0.0, 0.0)))]),
             "muddled": (keys: [
                 (at: 2.0, eye: At((0.0, 1.0, 0.0)), look: At((0.0, 1.0, 0.0))),
-                (at: 1.0, eye: At((0.0, 5.0, 5.0)), look: At((0.0, 0.0, 0.0)), fov_deg: 150.0),
+                (at: 1.0, eye: At((0.0, 5.0, 5.0)), look: At((0.0, 0.0, 0.0)), fov_deg: 150.0, roll_deg: 200.0),
             ], blend_out_s: -1.0),
         }"#,
     );
@@ -147,12 +147,13 @@ fn a_shot_plays_only_where_the_game_is_drawn_and_a_bad_one_names_its_file_and_ke
         "keys[0]: `eye` and `look` are the same place",
         "keys[1].at 1: not after the key before it (2); keys go in time order",
         "keys[1].fov_deg 150: 10 to 120 degrees",
+        "keys[1].roll_deg 200: -180 to 180 degrees",
         "blend_out_s -1: 0 to 10 s",
     ] {
         assert!(errors.iter().any(|e| e.contains("content/scenes.shot.ron") && e.contains(needle)), "{needle}: {errors:?}");
     }
     assert!(errors.iter().any(|e| e.contains("content/typo.shot.ron") && e.contains("ofset")), "{errors:?}");
-    assert_eq!(errors.len(), 5, "{errors:?}");
+    assert_eq!(errors.len(), 6, "{errors:?}");
     let e = fails(&mut app, "play_shot", json!({"id": "muddled"}));
     assert!(e.contains("shot `muddled` cannot play: keys[0]: `eye` and `look` are the same place"), "{e}");
     // No window, no camera: nothing to play a shot on.
