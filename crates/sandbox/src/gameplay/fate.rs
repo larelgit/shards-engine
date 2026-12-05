@@ -74,13 +74,19 @@ pub fn boss_phases(mut commands: Commands, mut q: Query<(Entity, &mut Boss, &Hea
     }
 }
 
-/// `SimSet::Cleanup`: remains whose time is up are gone.
-pub fn remove_corpses(time: Res<Time>, mut commands: Commands, mut q: Query<(Entity, &mut Corpse, &Remains)>) {
-    for (entity, mut corpse, remains) in &mut q {
+/// `SimSet::Cleanup`: remains whose time is up are gone, in `AiId` order: bodies that died together leave their
+/// tombstones in the same order in every run, a snapshot's twin included (it lists them in other tables).
+pub fn remove_corpses(time: Res<Time>, mut commands: Commands, mut q: Query<(Entity, Option<&AiId>, &mut Corpse, &Remains)>) {
+    let mut gone: Vec<(Option<AiId>, Entity)> = Vec::new();
+    for (entity, id, mut corpse, remains) in &mut q {
         corpse.for_s += time.delta_secs();
         if corpse.for_s >= remains.despawn_after {
-            commands.entity(entity).despawn();
+            gone.push((id.copied(), entity));
         }
+    }
+    gone.sort_unstable();
+    for (_, entity) in gone {
+        commands.entity(entity).despawn();
     }
 }
 

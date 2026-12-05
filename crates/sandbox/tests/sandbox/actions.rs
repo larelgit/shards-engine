@@ -219,6 +219,31 @@ fn the_dead_leave_or_lie_and_a_dev_heal_brings_them_back() {
     assert!(app.world().entity(lookup(&app, "e6")).contains::<LockOnTarget>(), "a target again");
 }
 
+#[test]
+fn remains_that_go_together_leave_their_tombstones_in_id_order() {
+    // Two skeletons killed by one blow go in the same tick, and their tombstones come in `AiId` order, not in the order
+    // a query lists them (the tables they sit in): a snapshot's twin spawned them in another order and must bury them
+    // the same way. The nightly fuzz's heavy check found two swapped (seed 20261210).
+    #[derive(Component)]
+    struct Moved;
+    let mut app = sandbox::test_app(42);
+    calm_skeletons(&mut app);
+    calm_warden(&mut app);
+    for id in ["e7", "e14"] {
+        ok(&mut app, "set", json!({"id": id, "component": "Health", "path": "current", "value": 0}));
+    }
+    step(&mut app, 1);
+    assert_eq!(lines(&app, " died").len(), 2, "{:?}", events(&app));
+    // The first one changes table: a query now lists it after the other.
+    let first = lookup(&app, "e7");
+    app.world_mut().entity_mut(first).insert(Moved);
+    let graveyard = |app: &App| app.world().resource::<shards::ai_core::AiIndex>().graveyard().map(|t| t.id.0).collect::<Vec<u32>>();
+    let before = graveyard(&app).len();
+    step(&mut app, 90);
+    let buried: Vec<u32> = graveyard(&app).into_iter().skip(before).filter(|id| [7, 14].contains(id)).collect();
+    assert_eq!(buried, [7, 14]);
+}
+
 fn lookup(app: &App, id: &str) -> Entity {
     app.world().resource::<shards::ai_core::AiIndex>().get(AiId::parse(id).unwrap()).unwrap()
 }

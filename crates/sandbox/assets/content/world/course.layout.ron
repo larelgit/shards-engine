@@ -35,11 +35,19 @@
             (min: (44.0, 0.0, 4.0), max: (70.0, 6.0, 5.5), look: Wall),
             (min: (70.0, 0.0, -5.5), max: (86.0, 10.5, -4.0), look: Wall),
             (min: (70.0, 0.0, 4.0), max: (86.0, 10.5, 5.5), look: Wall),
-            // The canyon, walled in, and the goal's rock.
+            // The canyon, walled in on all four sides, and the goal's rock. The walls stand 12 m
+            // high: a glide leaves the updraft at about 11 m and loses 2 m every 4.5 m it goes,
+            // so none clears them (`bodies_in_world` stops a body over the void beside them).
+            // On the west the cliff closes the lane's width; beside it, a wall from the lane's
+            // walls out to the canyon's sides, and under the lane's walls (they start at 0).
             (min: (86.0, -11.0, -17.5), max: (141.5, -10.0, 17.5), look: Sand),
-            (min: (86.0, -10.0, -17.5), max: (140.0, 2.0, -16.0), look: Wall),
-            (min: (86.0, -10.0, 16.0), max: (140.0, 2.0, 17.5), look: Wall),
-            (min: (140.0, -10.0, -17.5), max: (141.5, 2.0, 17.5), look: Wall),
+            (min: (86.0, -10.0, -17.5), max: (140.0, 12.0, -16.0), look: Wall),
+            (min: (86.0, -10.0, 16.0), max: (140.0, 12.0, 17.5), look: Wall),
+            (min: (140.0, -10.0, -17.5), max: (141.5, 12.0, 17.5), look: Wall),
+            (min: (84.5, -10.0, -16.0), max: (86.0, 12.0, -5.5), look: Wall),
+            (min: (84.5, -10.0, 5.5), max: (86.0, 12.0, 16.0), look: Wall),
+            (min: (84.5, -10.0, -5.5), max: (86.0, 0.0, -4.0), look: Wall),
+            (min: (84.5, -10.0, 4.0), max: (86.0, 0.0, 5.5), look: Wall),
             (min: (118.0, -10.0, -6.0), max: (136.0, 6.0, 6.0)),
         ],
         // From the far deck (3.3 m) up to the cliff top (8 m): 21 degrees, walked, not climbed.
