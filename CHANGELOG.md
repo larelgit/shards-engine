@@ -508,6 +508,17 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   and the timing `field_timing` (`#[ignore]`) in `physics/world.rs`.
 
 ### Fixed
+- The sandbox's remains that go in the same tick leave their tombstones in `AiId` order (`fate::remove_corpses`), and so
+  do the pieces of a layout rebuilt after a content edit. They went in the order of a query, which follows the tables the
+  entities sit in, and a snapshot's twin, which spawned them in another table order, buried them differently: the nightly
+  fuzz's heavy check stopped on two skeletons killed by one blow (seed 20261210, `ids.graveyard[39].id differ`), since
+  named ids made a load's order differ from the original's. Test: `actions::remains_that_go_together_leave_their_tombstones_in_id_order`.
+- The sandbox's canyon under the course's glide is walled in on all four sides, 12 m high
+  (`content/world/course.layout.ron`). Its west side beside the cliff was open, and its walls stood 2 m high: a glide
+  along a side wall flew out over the void beside the lane, where `bodies_in_world` stopped the game (the nightly fuzz,
+  seed 20261238; the regression scenario `scenarios/regress/20261204-invariant-bodies_in_world-seed20261238.scenario`).
+  The reference replays were recorded again: the content and the collider ids after the course changed, nothing a body
+  does (in `air_move.json` one check moved by a float's last bit, a body standing against the taller south wall).
 - A light that left the views keeps no shadow views (`shards_light`, with `render`). Bevy 0.20 stops drawing a point or
   spot light that is out of every view but left its shadow views alive, and each ran the whole `Core3d` schedule every
   frame until the light was seen again: with a shadow budget that follows the player, every shadowed lamp left behind

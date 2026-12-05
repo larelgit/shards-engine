@@ -23,7 +23,10 @@ Read this when you write or change anything that runs in the simulation: systems
 - **Physics reads `Transform`, not `GlobalTransform`** (it is not recalculated inside a fixed tick): put colliders
   on top-level entities, and set the size in `Shape`, not in `Transform::scale`.
 - **Order by `AiId` or `ColliderId`, never by `Entity`**, and not by the order of a query: a window adds render entities and
-  shifts the `Entity` indices, and a replay must match with a window and without one.
+  shifts the `Entity` indices, and a replay must match with a window and without one. That holds for despawns too: what
+  goes in one tick leaves its tombstones in the order it goes, and a snapshot's twin lists the same entities in other
+  tables (heavy mode compares the graveyard), so collect them and despawn in an order of their own: `AiId` order
+  (`despawn_region`, the sandbox's `remove_corpses`) or a file's (`despawn_level`).
 
 ## Simulation maths
 
