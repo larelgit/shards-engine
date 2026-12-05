@@ -1,0 +1,489 @@
+# regress: invariant bodies_in_world, seed 20261238
+# stop: invariant bodies_in_world violated at tick 14844
+# inputs: 946 before shrinking, 243 after (rounds: 938 before, 241 after)
+# fails while the bug exists: the stop halts the game inside a step, and a step cut short fails a scenario
+seed 20261238
+act? light_attack
+step 12
+act? fire '{"alt":false}'
+step 25
+act? ui_set '{"id":"chill_puddle","value":"ünï"}'
+step 2
+act? jump
+step 16
+act? heal
+step 24
+act? use_technique '"not an object"'
+step 23
+act? move_to '{"path":false,"target":"e12","within":1000000.0}'
+step 24
+act? attack '{"input":null,"target":"e13"}'
+step 26
+act? crouch '{"hold":true}'
+step 10
+act? glide
+step 27
+act? sprint
+step 26
+act? attack '{"target":"e13"}'
+step 24
+act? light_attack '{"hold":true}'
+step 25
+act? ui_set '{"id":"string.","value":"a"}'
+step 7
+act? look '{"part":"stones","yaw":0.0}'
+step 1
+act? attack '{"repeat":true,"target":"e12"}'
+step 25
+act? ui_set '{"id":"NE","value":"above"}'
+step 30
+act? crouch '{"hold":true}'
+step 17
+act? ui_set '{"id":"x1","value":"E"}'
+step 29
+act? interact
+step 25
+act? light_attack
+step 22
+act? ui_click '{"id":"x1"}'
+step 29
+act? dodge '{"away_from":"e13","dir":"snapshots"}'
+step 25
+act? crouch
+step 3
+act? ui_set '{"id":"boss_phase_2","value":"crouch_dummy"}'
+step 29
+act? glide '{"on":true}'
+step 13
+act? glide '{"on":true}'
+step 22
+act? attack '{"repeat":false,"target":"e12"}'
+step 3
+act? fire
+step 16
+act? look '{"at":"e12","yaw":"not a number"}'
+step 11
+act? ui_set '{"id":"look","value":"arms"}'
+step 13
+act? attack '{"repeat":false,"target":"e13"}'
+step 4
+act? ui_set '{"id":"ünï","value":"x1"}'
+step 9
+act? dodge '{"dir":"NE"}'
+step 9
+act? jump
+step 18
+act? block
+step 24
+act? ui_navigate '{"dir":"movers"}'
+step 18
+act? weapon '{"slot":1000000}'
+step 9
+act? ui_click '{"id":"spar_react_light"}'
+step 12
+act? ui_set '{"id":"S","value":"road_end"}'
+step 4
+act? weapon '{"slot":"N"}'
+step 5
+act? continue_game
+step 16
+act? light_attack '{"hold":true}'
+step 8
+act? crouch
+step 24
+act? dodge '{"away_from":"e13","dir":"x1"}'
+step 13
+act? lock_on '{"off":true,"side":"left"}'
+step 14
+act? look '{"yaw":1.0}'
+step 24
+act? jump
+step 12
+act? ui_click '{"id":"pitch"}'
+step 4
+act? move '{"dir":"scene_guide","meters":0.0}'
+step 10
+act? ui_set '{"id":"voxel_arena","value":"hello"}'
+step 16
+act? light_attack '{"hold":true}'
+step 4
+act? move_to '{"path":true,"queue":true,"target":{"x":1.0,"z":1000000.0},"within":-1.0}'
+step 28
+act? ui_click '{"id":"N"}'
+step 23
+act? ui_navigate '{"dir":"bolt_homing"}'
+step 15
+act? dodge
+step 1
+act? heavy_attack
+step 6
+act? move_to '{"path":false,"target":{"x":-0.5,"z":-1.0},"within":1.0}'
+step 6
+act? reload
+step 18
+act? ui_set '{"id":"warden_slam","value":"reference"}'
+step 14
+act? move_to '{"queue":true,"target":"e13","within":-1.0}'
+step 28
+act? heavy_attack '{"hold":false}'
+step 27
+act? ui_close '{"screen":"../x"}'
+step 9
+act? light_attack
+step 29
+act? jump
+step 14
+act? ui_navigate '{"dir":"N"}'
+step 16
+act? attack '{"input":"stone","target":"e12"}'
+step 27
+act? move_to '{"path":true,"target":{"x":-0.5,"z":1.0}}'
+step 16
+act? dodge '{"away_from":"e12"}'
+step 24
+act? attack '{"repeat":false,"target":"e13"}'
+step 23
+act? ui_navigate '{"dir":"NE"}'
+step 14
+act? parry
+step 6
+act? ui_set '{"id":"clear"}'
+step 15
+act? weapon '{"slot":9}'
+step 26
+act? ui_navigate '{"dir":"swing"}'
+step 9
+act? use_technique '{"slot":0}'
+step 16
+act? heavy_attack '{"hold":false}'
+step 25
+act? ui_set '{"id":"slam","value":"snapshots/fuzz.json"}'
+step 16
+act? jump
+step 7
+act? attack '{"input":null,"repeat":true,"target":"e12"}'
+step 9
+act? parry
+step 9
+act? light_attack '{"hold":false}'
+step 21
+act? use_item '{"item":"hello world"}'
+step 5
+act? jump
+step 22
+act? ui_set '{"id":"and","value":"a"}'
+step 18
+act? ui_open '{"screen":"a"}'
+step 16
+act? interact '{"hold":true,"target":"e13"}'
+step 21
+act? dodge '{"away_from":"e12"}'
+step 29
+act? heavy_attack '{"hold":true}'
+step 3
+act? use_item '{"item":"NE"}'
+step 12
+act? speed '{"x":4.0}'
+act? speed '{"x":1.0}'
+step 3
+act? crouch '{"hold":true}'
+step 23
+act? stop
+step 21
+act? parry
+step 13
+act? move_to '{"target":{"x":1000000.0,"z":-0.5},"within":1.0}'
+step 3
+act? weapon '{"slot":1}'
+step 23
+act? look '{"part":"at"}'
+step 15
+act? ui_set '{"id":"0.23s","value":"W"}'
+step 29
+act? dodge '{"away_from":"e999999","dir":"S"}'
+step 15
+act? parry
+step 18
+act? dodge '{"away_from":"e13","dir":"NE"}'
+step 19
+act? glide '{"on":true}'
+step 21
+act? parry
+step 24
+act? fire '{"hold":true}'
+step 15
+act? rules_set '{"mode":""}'
+step 10
+act? ui_set '{"id":"and","value":"E"}'
+step 29
+act? rules_set
+step 29
+act? sprint
+step 16
+act? interact '{"hold":true}'
+step 25
+act? light_attack
+step 12
+act? light_attack
+step 22
+act? attack '{"repeat":false,"target":"e13"}'
+step 7
+act? ui_set '{"id":"ring_zone_3","value":"snapshots/fuzz.json"}'
+step 22
+act? new_game
+step 14
+act? fire
+step 30
+act? dodge '{"away_from":"e13"}'
+step 7
+act? fire
+step 25
+act? move_to '{"queue":true,"target":"e13","within":-0.5}'
+step 23
+act? continue_game
+step 13
+act? interact '{"target":"e13"}'
+step 17
+act? dodge '{"away_from":"e13","dir":12345}'
+step 2
+act? attack '{"input":"audio_hum","target":"e13"}'
+step 28
+act? ui_close
+step 11
+act? dodge
+step 5
+act? light_attack
+step 27
+act? attack '{"target":"e12"}'
+step 9
+act? parry
+step 12
+act? continue_game
+step 23
+act? block
+step 30
+act? dodge '{"dir":"ring_zone_1"}'
+step 1
+act? parry
+step 26
+act? lock_on '{"point":"sand"}'
+step 24
+act? attack '{"repeat":true,"target":"e13"}'
+step 16
+act? use_item '{"item":"S"}'
+step 8
+act? crouch
+step 17
+act? dodge '{"dir":"x1"}'
+step 13
+act? rules_set '{"cycle":1,"force":true,"mode":12345}'
+step 1
+act? weapon '{"slot":1}'
+step 14
+act? interact '{"hold":false}'
+step 11
+act? interact '{"hold":false,"target":"e12"}'
+step 26
+act? jump
+step 14
+act? jump
+step 9
+act? light_attack
+step 29
+act? dodge '{"away_from":null}'
+step 14
+act? ui_set '{"id":"grass","value":"spar_counter"}'
+step 19
+act? interact '{"hold":false,"target":"e13"}'
+step 28
+act? glide
+step 15
+act? ui_set '{"id":"","value":"heal"}'
+step 28
+act? dodge '{"away_from":"e12","dir":"NAME"}'
+step 27
+act? use_technique '{"slot":1000000}'
+step 8
+act? ui_set '{"id":"hello world","value":"ünï"}'
+step 23
+act? ui_open '{"screen":"path"}'
+step 29
+act? continue_game '"not an object"'
+step 8
+act? jump
+step 22
+act? move_to '{"path":false,"target":"e12"}'
+step 12
+act? reload
+step 20
+act? ui_set '{"id":"NAME","value":"sand"}'
+step 7
+act? parry
+step 25
+act? glide '{"on":true}'
+step 18
+act? ui_click '{"id":"snapshots/fuzz.json"}'
+step 22
+act? crouch '{"hold":"not a flag"}'
+step 4
+act? speed '{"x":1.0}'
+act? speed '{"x":1.0}'
+step 18
+act? ui_click
+step 26
+act? heavy_attack
+step 30
+act? ui_close
+step 11
+act? light_attack
+step 26
+act? attack '{"input":"shrine","repeat":false,"target":"e13"}'
+step 1
+act? block '{"on":true}'
+step 18
+act? heavy_attack
+step 27
+act? ui_set '{"id":"snapshots/fuzz.json","value":"W"}'
+step 10
+act? light_attack '{"hold":false}'
+step 14
+act? use_item '{"item":"ui_set"}'
+step 15
+act? look '{"at":"e13"}'
+step 21
+act? light_attack '{"hold":false}'
+step 7
+act? ui_set '{"id":"a","value":"they"}'
+step 15
+act? crouch
+step 13
+act? move '{"dir":"x1","meters":0.5}'
+step 17
+act? ui_set '{"id":"line_zone_4","value":"shockwave_enraged"}'
+step 20
+act? heavy_attack
+step 8
+act? parry
+step 8
+act? rules_set
+step 13
+act? ui_set '{"id":"N","value":"W"}'
+step 14
+act? heavy_attack
+step 17
+act? fire '{"alt":true,"hold":true}'
+step 21
+act? ui_navigate '{"dir":"tube"}'
+step 11
+act? light_attack '{"hold":false}'
+step 27
+act? ui_navigate '{"dir":"yaw"}'
+step 13
+act? interact '{"target":"e13"}'
+step 27
+act? sprint '{"on":false}'
+step 3
+act? ui_set '{"id":"audio_room","value":"windup"}'
+step 22
+act? continue_game
+step 11
+act? attack '{"input":"sweep","target":"e13"}'
+step 21
+act? use_technique '"not an object"'
+step 6
+act? ui_close
+step 11
+act? use_technique '{"slot":"ünï"}'
+step 27
+act? ui_open '{"screen":"scene_nod"}'
+step 22
+act? look '{"at":null,"part":null}'
+step 22
+act? block '{"on":false}'
+step 22
+act? heavy_attack '{"hold":false}'
+step 27
+act? attack '{"repeat":true,"target":"e12"}'
+step 14
+act? stop
+step 17
+act? glide
+step 25
+act? attack '{"input":"N","target":"e12"}'
+step 11
+act? continue_game
+step 1
+act? move_to '{"path":false,"target":"e12","within":-1.0}'
+step 15
+act? jump
+step 5
+act? light_attack '{"hold":false}'
+step 8
+act? ui_click '{"id":"heal"}'
+step 25
+act? rules_set '{"cycle":-1}'
+step 2
+act? interact '{"hold":false}'
+step 7
+act? move_to '{"target":"e10"}'
+step 10
+act? weapon '{"slot":6}'
+step 25
+act? dodge '{"away_from":"e999999"}'
+step 15
+act? fire '{"alt":false}'
+step 9
+act? parry
+step 17
+act? use_item '{"item":"NE"}'
+step 19
+act? use_technique '{"slot":1}'
+step 10
+act? ui_set '{"id":"terrain","value":"hitscan_rifle"}'
+step 3
+act? look '{"at":"e12","yaw":1.0}'
+step 10
+act? ui_navigate '{"dir":"W"}'
+step 10
+act? parry
+step 30
+act? ui_close
+step 7
+act? block
+step 15
+act? interact '{"target":"e12"}'
+step 13
+act? block '{"on":true}'
+step 21
+act? ui_navigate '{"dir":"NE"}'
+step 12
+act? use_technique '{"hold":false,"slot":1000000}'
+step 8
+act? stop
+step 18
+act? use_item '{"item":"hitscan_rifle_shot"}'
+step 2
+act? move_to '{"path":true,"queue":false,"target":{"x":0.0,"z":0.5}}'
+step 14
+act? sprint '{"on":true}'
+step 12
+act? light_attack '{"hold":false}'
+step 24
+act? parry
+step 18
+act? light_attack '{"hold":false}'
+step 10
+act? lock_on '{"off":true,"side":null}'
+step 27
+act? ui_set '{"id":"W","value":"use_item.flask"}'
+step 6
+act? lock_on '{"off":false,"target":"e12"}'
+step 30
+act? block '{"on":false}'
+step 16
+act? jump
+step 10
+act? use_technique '{"hold":true,"slot":1000000}'
+step 24
+act? crouch '{"hold":true}'
+step 28

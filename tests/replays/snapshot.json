@@ -10,11 +10,11 @@
     "seed": 42,
     "tick_hz": 59.99999880000003,
     "engine": "0.4.0",
-    "state_hash": "caff4fb4280c5a7c",
+    "state_hash": "c50b3592df6db56a",
     "checks": {
-      "content": "9dde39ef59bc2eff",
+      "content": "0a91840632dbe1f2",
       "levels": "cbf29ce484222325",
-      "static_colliders": "b16a4682932b69b4"
+      "static_colliders": "375f80b4ed50b3f8"
     },
     "check_parts": {
       "content": {
@@ -26,7 +26,7 @@
         "director/boss": "9938c1890b3c4d09",
         "layout (all)": "0000000000000000",
         "layout/arena": "091851d57d80f2e4",
-        "layout/course": "f65397f9b47f46e1",
+        "layout/course": "2bb510c30f2ff5a2",
         "layout/watch": "dc738a5676554d89",
         "lock_on/default": "0c3315c53fabe323",
         "locomotion/player": "25720e5c56082052",
@@ -84,7 +84,7 @@
         "last": 0
       },
       "shards_motion::physics::ColliderIds": {
-        "next": 44
+        "next": 48
       }
     },
     "entities": [
@@ -1387,7 +1387,7 @@
               }
             }
           },
-          "shards_motion::physics::ColliderId": 42,
+          "shards_motion::physics::ColliderId": 46,
           "shards_motion::physics::Volume": {
             "kind": {
               "Trigger": {
@@ -1544,7 +1544,7 @@
               }
             }
           },
-          "shards_motion::physics::ColliderId": 43,
+          "shards_motion::physics::ColliderId": 47,
           "shards_npc::brain::Home": {
             "leash": 30.0,
             "pos": [
@@ -1633,7 +1633,7 @@
   },
   "end": {
     "tick": 369,
-    "hash": "58f4d3246ccc8e13",
+    "hash": "ca32dc5637f04570",
     "parts": {
       "entities": {
         "e1": {
@@ -1816,7 +1816,7 @@
         "e13": {
           "Body": "e406ed6e99cc6b9a",
           "Collider": "14df4dd013eeb97f",
-          "ColliderId": "dccc62637e4994cf",
+          "ColliderId": "8f230ced2bddbc83",
           "LayoutPiece": "894eac084b442204",
           "Name": "b67d4006a7d0ebac",
           "Transform": "3c6472d71cb8c6a1",
@@ -1829,7 +1829,7 @@
           "Body": "c5fb29ebf3188250",
           "CharacterController": "13d5771d1d4867a8",
           "Collider": "24c98f83e815c6ca",
-          "ColliderId": "cd76f0e1bdf17638",
+          "ColliderId": "7fcd9b6b6b859dec",
           "Cooldowns": "e590eaa870b29409",
           "Fighter": "6c1fbdc91a3bb378",
           "Health": "912481d4b2622c56",
@@ -1856,7 +1856,7 @@
         }
       },
       "game": {
-        "content": "fe6f865f2f138b5c"
+        "content": "5b7bbaa7edba9565"
       }
     }
   },
@@ -1939,7 +1939,7 @@
   "checks": [
     {
       "tick": 180,
-      "hash": "e57ffe038af5f52f",
+      "hash": "810208c69c134621",
       "parts": {
         "entities": {
           "e1": {
@@ -2122,7 +2122,7 @@
           "e13": {
             "Body": "e406ed6e99cc6b9a",
             "Collider": "14df4dd013eeb97f",
-            "ColliderId": "dccc62637e4994cf",
+            "ColliderId": "8f230ced2bddbc83",
             "LayoutPiece": "894eac084b442204",
             "Name": "b67d4006a7d0ebac",
             "Transform": "3c6472d71cb8c6a1",
@@ -2135,7 +2135,7 @@
             "Body": "c5fb29ebf3188250",
             "CharacterController": "13d5771d1d4867a8",
             "Collider": "24c98f83e815c6ca",
-            "ColliderId": "cd76f0e1bdf17638",
+            "ColliderId": "7fcd9b6b6b859dec",
             "Cooldowns": "e590eaa870b29409",
             "Fighter": "6c1fbdc91a3bb378",
             "Health": "912481d4b2622c56",
@@ -2162,13 +2162,13 @@
           }
         },
         "game": {
-          "content": "81bce2336ceb1961"
+          "content": "11b0647c5d982724"
         }
       }
     },
     {
       "tick": 240,
-      "hash": "8c7c42a24bba3b2f",
+      "hash": "9f477d9cb3c49068",
       "parts": {
         "entities": {
           "e1": {
@@ -2351,7 +2351,7 @@
           "e13": {
             "Body": "e406ed6e99cc6b9a",
             "Collider": "14df4dd013eeb97f",
-            "ColliderId": "dccc62637e4994cf",
+            "ColliderId": "8f230ced2bddbc83",
             "LayoutPiece": "894eac084b442204",
             "Name": "b67d4006a7d0ebac",
             "Transform": "3c6472d71cb8c6a1",
@@ -2364,7 +2364,7 @@
             "Body": "c5fb29ebf3188250",
             "CharacterController": "13d5771d1d4867a8",
             "Collider": "24c98f83e815c6ca",
-            "ColliderId": "cd76f0e1bdf17638",
+            "ColliderId": "7fcd9b6b6b859dec",
             "Cooldowns": "e590eaa870b29409",
             "Fighter": "6c1fbdc91a3bb378",
             "Health": "912481d4b2622c56",
@@ -2391,13 +2391,13 @@
           }
         },
         "game": {
-          "content": "1b1cf58861d1cbee"
+          "content": "9454ef0fd4d9205f"
         }
       }
     },
     {
       "tick": 300,
-      "hash": "713b9e49460e1bd8",
+      "hash": "ce2eaaeb952d646b",
       "parts": {
         "entities": {
           "e1": {
@@ -2580,7 +2580,7 @@
           "e13": {
             "Body": "e406ed6e99cc6b9a",
             "Collider": "14df4dd013eeb97f",
-            "ColliderId": "dccc62637e4994cf",
+            "ColliderId": "8f230ced2bddbc83",
             "LayoutPiece": "894eac084b442204",
             "Name": "b67d4006a7d0ebac",
             "Transform": "3c6472d71cb8c6a1",
@@ -2593,7 +2593,7 @@
             "Body": "c5fb29ebf3188250",
             "CharacterController": "13d5771d1d4867a8",
             "Collider": "24c98f83e815c6ca",
-            "ColliderId": "cd76f0e1bdf17638",
+            "ColliderId": "7fcd9b6b6b859dec",
             "Cooldowns": "e590eaa870b29409",
             "Fighter": "6c1fbdc91a3bb378",
             "Health": "912481d4b2622c56",
@@ -2620,13 +2620,13 @@
           }
         },
         "game": {
-          "content": "fe6f865f2f138b5c"
+          "content": "5b7bbaa7edba9565"
         }
       }
     },
     {
       "tick": 360,
-      "hash": "01b03d0393ae40ae",
+      "hash": "3c368e30b1b38111",
       "parts": {
         "entities": {
           "e1": {
@@ -2809,7 +2809,7 @@
           "e13": {
             "Body": "e406ed6e99cc6b9a",
             "Collider": "14df4dd013eeb97f",
-            "ColliderId": "dccc62637e4994cf",
+            "ColliderId": "8f230ced2bddbc83",
             "LayoutPiece": "894eac084b442204",
             "Name": "b67d4006a7d0ebac",
             "Transform": "3c6472d71cb8c6a1",
@@ -2822,7 +2822,7 @@
             "Body": "c5fb29ebf3188250",
             "CharacterController": "13d5771d1d4867a8",
             "Collider": "24c98f83e815c6ca",
-            "ColliderId": "cd76f0e1bdf17638",
+            "ColliderId": "7fcd9b6b6b859dec",
             "Cooldowns": "e590eaa870b29409",
             "Fighter": "6c1fbdc91a3bb378",
             "Health": "912481d4b2622c56",
@@ -2849,7 +2849,7 @@
           }
         },
         "game": {
-          "content": "fe6f865f2f138b5c"
+          "content": "5b7bbaa7edba9565"
         }
       }
     }
@@ -2873,7 +2873,7 @@
           "director/boss": "9938c1890b3c4d09",
           "layout (all)": "0000000000000000",
           "layout/arena": "091851d57d80f2e4",
-          "layout/course": "f65397f9b47f46e1",
+          "layout/course": "2bb510c30f2ff5a2",
           "layout/watch": "dc738a5676554d89",
           "lock_on/default": "0c3315c53fabe323",
           "locomotion/player": "25720e5c56082052",

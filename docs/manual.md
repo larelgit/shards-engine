@@ -8195,7 +8195,7 @@ Everything that is numbers and definitions is content in `crates/sandbox/assets/
 
 **Rules (invariants).** After every tick the sandbox checks `health_in_range` (health in `0..=max`) and `bodies_in_world` (every character is above the arena's geometry, the corridor and the course, or above the loaded region, see "Invariants (E11)"). No scenario, test or reference replay breaks them.
 
-**Obstacle course (E2).** A jump (1.2 m) does not clear any obstacle: the 1.3 m ledge is taken by climbing, the 10 m pool is swum and left with `jump`, and only a glider reaches the goal platform, and only by climbing in the updraft. The platform is a trigger: `e5 reached goal`.
+**Obstacle course (E2).** A jump (1.2 m) does not clear any obstacle: the 1.3 m ledge is taken by climbing, the 10 m pool is swum and left with `jump`, and only a glider reaches the goal platform, and only by climbing in the updraft. The platform is a trigger: `e5 reached goal`. The canyon under the glide is walled in on all four sides, 12 m high, above anything a glide reaches, so no glide leaves it over the void beside the lane.
 
 **Reference scenarios** (`crates/sandbox/scenarios/`), the agent with scope `player`; the scenario's agent advances time:
 

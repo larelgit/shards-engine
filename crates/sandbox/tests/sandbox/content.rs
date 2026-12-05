@@ -88,7 +88,7 @@ fn the_world_is_spawned_from_its_layout() {
     }
     let world = app.world_mut();
     let pieces = world.query::<&LayoutPiece>().iter(world).count();
-    assert_eq!(pieces, 30 + 1 + 2 + 5, "boxes, the ramp, water and updraft, landmarks");
+    assert_eq!(pieces, 34 + 1 + 2 + 5, "boxes, the ramp, water and updraft, landmarks");
     // In spawn order (query order follows archetypes, which other modules add to).
     let mut volumes: Vec<(ColliderId, String)> =
         world.query::<(&ColliderId, &Volume)>().iter(world).map(|(id, v)| (*id, format!("{}", v.kind))).collect();

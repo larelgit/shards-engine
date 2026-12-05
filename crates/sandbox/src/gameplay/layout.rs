@@ -372,12 +372,14 @@ pub fn rebuild_changed_layouts(world: &mut World) {
         info!("layout `{id}` removed");
     }
     for (id, def) in changed {
-        let pieces: Vec<(Entity, PieceKind, Option<AiId>)> = world
+        let mut pieces: Vec<(Entity, PieceKind, Option<AiId>)> = world
             .query::<(Entity, &LayoutPiece, Option<&AiId>)>()
             .iter(world)
             .filter(|(_, p, _)| p.layout == id)
             .map(|(e, p, ai)| (e, p.kind, ai.copied()))
             .collect();
+        // By id, not by entity, as above: what goes leaves its tombstones in the same order in every run.
+        pieces.sort_by_key(|(e, _, ai)| (*ai, *e));
         let mut kept: Vec<(usize, AiId, Entity)> = Vec::new();
         for (entity, kind, ai) in pieces {
             match (kind, ai) {
