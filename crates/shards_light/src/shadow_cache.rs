@@ -20,7 +20,8 @@
 //!   asks): a view whose stamp changed, but in which nothing moved further than a step since its map was drawn (an
 //!   idle body breathing under a lamp), is drawn one frame in so many, each view on a frame of its own, and keeps
 //!   its map in between. That map is of a frame ago and less than the step wrong. A view in which anything moved
-//!   further, came, left or changed its shape, or whose light moved, is drawn at once, as ever.
+//!   further, came, left or changed its shape, or whose light moved, is drawn at once, as ever, and so is the
+//!   change after it: a map waits only when its last draw was for a move alone.
 //!
 //! What a stamp cannot see is what only the GPU side knows: a material that changes what its mesh's shadow looks like
 //! without the mesh moving (an alpha mask whose texture arrived late or was changed, a vertex shader that moves with
@@ -73,7 +74,8 @@ pub const REFRESH: u32 = 30;
 
 /// How far (metres) anything in a shadow view may have moved since its map was drawn for the map to wait for its
 /// turn, for a game that has no reason for another step ([`ShadowCache::set_hold`]): half of the smallest depth bias
-/// Bevy gives a light's shadow (0.02, a spot's), so that a body is never in the shadow of where it stood.
+/// Bevy gives a light's shadow (0.02, a spot's), so that a body which came that much nearer its lamp is not in the
+/// shadow of where it stood; across the light, the shadow's edge is where it was, a centimetre off at most.
 pub const HOLD_STEP: f32 = 0.01;
 
 /// How far from its joint (metres) a skinned mesh's vertex is taken to be, for how far a joint's turn moves it.
@@ -725,6 +727,9 @@ struct Record {
     /// How many frames running its map was held, and how far its meshes moved in them: what the map is behind by.
     held: u32,
     drift: f32,
+    /// Its last draw was asked for by nothing but a move, or was of a stamp drawn before: what the GPU side has of
+    /// any other change can be a frame late, so only a map drawn so may wait.
+    calm: bool,
 }
 
 /// The shadow views of the frames so far, by the view Bevy keeps between frames.
@@ -757,11 +762,14 @@ impl Kept {
     /// ([`Verdict::Held`]: nothing is drawn, its map is of an earlier frame) when all that changed since its map was
     /// drawn is that meshes moved, by no more than the step in all. Such views take turns: of the frame's, in the
     /// order they come, each is drawn one frame in `hold.0` (so about as many are drawn in every frame), and none
-    /// waits longer than that.
+    /// waits longer than that. A map waits only after a draw that nothing but a move asked for (or a draw of the
+    /// same stamp again): after a draw for anything else, a new view's first among them, the next change is drawn
+    /// too, as an unchanged map is drawn a second time before it is kept.
     fn judge(&mut self, key: RetainedViewEntity, target: u64, stamp: Option<ViewStamp>, refresh: u32, hold: (u32, f32)) -> Verdict {
         let frame = self.frame;
         let first = !self.views.contains_key(&key);
-        let record = self.views.entry(key).or_insert(Record { seen: 0, target, drawn: None, times: 0, held: 0, drift: 0.0 });
+        let record =
+            self.views.entry(key).or_insert(Record { seen: 0, target, drawn: None, times: 0, held: 0, drift: 0.0, calm: false });
         // A view that was not there the frame before, or draws somewhere else now: what its map holds is not known.
         let new = first || record.seen + 1 != frame || record.target != target;
         if new {
@@ -772,14 +780,19 @@ impl Kept {
         let slot = key.main_entity.id().to_bits().wrapping_mul(7).wrapping_add(u64::from(key.subview_index));
         let due = refresh != 0 && frame.wrapping_add(slot).is_multiple_of(u64::from(refresh));
         let all = stamp.map(|stamp| stamp.all);
+        // How far the meshes moved since the frame before, when that is all that happened: the map is of a picture
+        // that is known, the stamp is another, and the step is known and is something (a stamp that changed with
+        // nothing moved is not understood).
+        let moved = stamp
+            .filter(|now| record.drawn.is_some() && record.drawn != all && now.step > 0.0 && now.step.is_finite())
+            .map(|now| now.step);
         let verdict = match stamp {
             _ if new => Verdict::New,
             None => Verdict::Unstamped,
-            Some(now) if record.drawn != all => {
-                // Slow: its map is of a picture that is known, what moved since the frame before is known and is
-                // something (a stamp that changed with nothing moved is not understood), and with what moved while
-                // the map waited it is still within the step.
-                let slow = hold.0 > 1 && record.drawn.is_some() && now.step > 0.0 && record.drift + now.step <= hold.1;
+            Some(_) if record.drawn != all => {
+                // Slow: only a move, after a draw that only a move asked for, and with what moved while the map
+                // waited still within the step.
+                let slow = hold.0 > 1 && record.calm && moved.is_some_and(|step| record.drift + step <= hold.1);
                 let mut turn = false;
                 if slow {
                     turn = frame.wrapping_add(u64::from(self.slow)).is_multiple_of(u64::from(hold.0));
@@ -796,15 +809,21 @@ impl Kept {
             Some(_) => Verdict::Kept,
         };
         match verdict {
-            Verdict::Kept => {}
             Verdict::Held => {
                 record.held += 1;
-                record.drift += stamp.map_or(0.0, |stamp| stamp.step);
+                record.drift += moved.unwrap_or(0.0);
             }
+            // The map is of this very stamp: behind by nothing.
+            Verdict::Kept => (record.held, record.drift) = (0, 0.0),
             _ => {
                 record.times = if all.is_some() && record.drawn == all { record.times.saturating_add(1) } else { 1 };
                 record.drawn = all;
                 (record.held, record.drift) = (0, 0.0);
+                record.calm = match verdict {
+                    Verdict::Changed => moved.is_some(),
+                    Verdict::Settling | Verdict::Refresh => true,
+                    _ => false,
+                };
             }
         }
         verdict
@@ -1451,7 +1470,31 @@ mod tests {
         assert_eq!(kept.judge(key, 1, None, 0, hold), Verdict::Unstamped);
         kept.forget_the_gone();
         assert_eq!(held_frame(&mut kept, &[(key, 103, 0.001)], hold)[0], Changed);
-        assert_eq!(held_frame(&mut kept, &[(key, 104, 0.001)], hold)[0], Held, "and from then on a small one waits");
+        assert_eq!(held_frame(&mut kept, &[(key, 104, 0.001)], hold)[0], Changed, "and so is the one after that draw");
+        assert_eq!(held_frame(&mut kept, &[(key, 105, 0.001)], hold)[0], Held, "from then on a small one waits");
+    }
+
+    #[test]
+    fn a_map_waits_only_after_a_draw_that_nothing_but_a_move_asked_for() {
+        // One frame in four: the view's turns are the frames 4 and 8, and none of the waits below is one.
+        let hold = (4, 0.01);
+        let (mut kept, key) = (Kept::default(), view(7, 0));
+        let mut frame = |stamp: u64, step: f32| held_frame(&mut kept, &[(key, stamp, step)], hold)[0];
+        // A view's first map can be of a mesh that had not reached the GPU: a body that moves a little in the next
+        // frame is drawn in it all the same, as a body at rest would be (`Settling`).
+        assert_eq!(frame(1, f32::INFINITY), Verdict::New);
+        assert_eq!(frame(2, 0.001), Verdict::Changed, "the draw after a new view's first");
+        assert_eq!(frame(3, 0.001), Verdict::Held);
+        assert_eq!(frame(4, 0.001), Verdict::Changed, "its turn");
+        // The same after a draw for more than a move (a mesh came into the view).
+        assert_eq!(frame(5, f32::INFINITY), Verdict::Changed);
+        assert_eq!(frame(6, 0.001), Verdict::Changed, "the draw after it");
+        assert_eq!(frame(7, 0.001), Verdict::Held);
+        // And after the body came to rest and its map was drawn twice and kept, the first small move waits.
+        assert_eq!(frame(8, 0.001), Verdict::Changed, "its turn");
+        assert_eq!(frame(8, 0.0), Verdict::Settling);
+        assert_eq!(frame(8, 0.0), Verdict::Kept);
+        assert_eq!(frame(9, 0.001), Verdict::Held);
     }
 
     #[test]
