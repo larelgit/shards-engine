@@ -1333,7 +1333,7 @@ mod tests {
         *world.get_mut::<GlobalTransform>(body).unwrap() = GlobalTransform::from(turned);
         let swung = step(&mut world, light, 0).1;
         let corner = Vec3::splat(0.5).length();
-        assert!(swung >= 0.0099 * corner && swung < 0.02, "{swung}");
+        assert!((0.0099 * corner..0.02).contains(&swung), "{swung}");
 
         let bare = mesh(&mut world, Vec3::Z);
         world.get_mut::<VisibleMeshEntities>(light).unwrap().entities.push(bare);
@@ -1370,7 +1370,7 @@ mod tests {
         // A joint that turns where it stands moves what hangs on it: taken to be within half a metre of it.
         *world.get_mut::<GlobalTransform>(hip).unwrap() = GlobalTransform::from(Transform::from_rotation(Quat::from_rotation_z(0.01)));
         let turned = step(&mut world, light, 0).1;
-        assert!(turned >= 0.0099 * JOINT_REACH && turned < 0.01, "{turned}");
+        assert!((0.0099 * JOINT_REACH..0.01).contains(&turned), "{turned}");
 
         // The same turn of a joint a hundred times smaller (a rig made in centimetres) moves the same half metre.
         let small = |turn: f32| GlobalTransform::from(Transform::from_scale(Vec3::splat(0.01)).with_rotation(Quat::from_rotation_z(turn)));
