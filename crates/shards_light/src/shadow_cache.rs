@@ -15,7 +15,12 @@
 //!   and the camera samples the one it has;
 //! - a view that is drawn runs a schedule of its own too ([`ShadowMapDrawn`]): the five systems of `Core3d` that
 //!   make a shadow map, and none of the rest. `Core3d` is the camera's whole pipeline, and Bevy's executor walks all
-//!   of it for every shadow view to find those five. The map drawn is the same, bit for bit.
+//!   of it for every shadow view to find those five. The map drawn is the same, bit for bit;
+//! - a game can let a map that changes **slowly** wait for its turn ([`ShadowCache::set_hold`]; off unless a game
+//!   asks): a view whose stamp changed, but in which nothing moved further than a step since its map was drawn (an
+//!   idle body breathing under a lamp), is drawn one frame in so many, each view on a frame of its own, and keeps
+//!   its map in between. That map is of a frame ago and less than the step wrong. A view in which anything moved
+//!   further, came, left or changed its shape, or whose light moved, is drawn at once, as ever.
 //!
 //! What a stamp cannot see is what only the GPU side knows: a material that changes what its mesh's shadow looks like
 //! without the mesh moving (an alpha mask whose texture arrived late or was changed, a vertex shader that moves with
@@ -37,6 +42,7 @@ use ai_core::display::drawn;
 use ai_core::tools::{register_tool, ToolKind};
 use ai_core::{AiId, Call, Scope, ToolResult};
 use bevy::asset::{AssetEventSystems, AssetId};
+use bevy::camera::primitives::Aabb;
 use bevy::camera::visibility::{CubemapVisibleEntities, NoCpuCulling, VisibilityRange, VisibleMeshEntities};
 use bevy::camera::ShadowLodOrigin;
 use bevy::core_pipeline::prepass::{DeferredPrepass, DepthPrepass, MotionVectorPrepass, NormalPrepass};
@@ -44,6 +50,7 @@ use bevy::core_pipeline::schedule::{Core3d, RootNonCameraView};
 use bevy::ecs::entity::{EntityHashMap, EntityHashSet};
 use bevy::ecs::schedule::{ScheduleBuildSettings, ScheduleLabel, SingleThreadedExecutor};
 use bevy::light::{NotShadowCaster, PointLight, SimulationLightSystems, SpotLight};
+use bevy::math::Affine3A;
 use bevy::mesh::morph::{MeshMorphWeights, MorphWeights};
 use bevy::mesh::skinning::SkinnedMesh;
 use bevy::pbr::{
@@ -64,6 +71,14 @@ use serde::Deserialize;
 /// shadow the stamps missed is wrong for a fifth of a second at most.
 pub const REFRESH: u32 = 30;
 
+/// How far (metres) anything in a shadow view may have moved since its map was drawn for the map to wait for its
+/// turn, for a game that has no reason for another step ([`ShadowCache::set_hold`]): half of the smallest depth bias
+/// Bevy gives a light's shadow (0.02, a spot's), so that a body is never in the shadow of where it stood.
+pub const HOLD_STEP: f32 = 0.01;
+
+/// How far from its joint (metres) a skinned mesh's vertex is taken to be, for how far a joint's turn moves it.
+const JOINT_REACH: f32 = 0.5;
+
 /// A mesh whose shadow moves while the mesh stands still (its material's vertex shader moves it, its alpha mask
 /// changes): every shadow view it is in is drawn every frame.
 #[derive(Component, Clone, Copy, Debug, Default)]
@@ -80,6 +95,10 @@ struct Shared {
     lean: AtomicBool,
     /// Frames between two draws of an unchanged map; 0: never drawn again.
     refresh: AtomicU32,
+    /// A map that changes slowly is drawn one frame in this many; 1: every frame.
+    hold: AtomicU32,
+    /// The furthest (metres, an `f32`'s bits) a held map's meshes may have moved since it was drawn.
+    step: AtomicU32,
     /// The main world notes which meshes change the stamps (the tool's `why`).
     why: AtomicBool,
     drawn: Mutex<Drawn>,
@@ -119,6 +138,16 @@ enum Verdict {
     Settling,
     /// Unchanged, and due for its refresh.
     Refresh,
+    /// What it shows changed by less than the step and it is not the view's turn: its map of a frame ago stands,
+    /// and nothing was drawn.
+    Held,
+}
+
+impl Verdict {
+    /// Whether the view is drawn this frame.
+    fn draws(self) -> bool {
+        !matches!(self, Verdict::Kept | Verdict::Held)
+    }
 }
 
 impl Default for ShadowCache {
@@ -127,6 +156,8 @@ impl Default for ShadowCache {
             on: AtomicBool::new(true),
             lean: AtomicBool::new(true),
             refresh: AtomicU32::new(REFRESH),
+            hold: AtomicU32::new(1),
+            step: AtomicU32::new(HOLD_STEP.to_bits()),
             why: AtomicBool::new(false),
             drawn: Mutex::default(),
         }))
@@ -163,10 +194,26 @@ impl ShadowCache {
         self.0.refresh.store(frames, Ordering::Relaxed);
     }
 
+    /// How often a map that changes slowly is drawn, and what slowly is: one frame in so many (1, the default: every
+    /// frame), while nothing in its view moved further than so many metres since the map was drawn.
+    pub fn hold(&self) -> (u32, f32) {
+        (self.0.hold.load(Ordering::Relaxed).max(1), f32::from_bits(self.0.step.load(Ordering::Relaxed)))
+    }
+
+    /// Lets the map of a view that changes slowly wait for its turn (see the module's text). `frames` 2 draws such a
+    /// map every other frame, about half of the views on each; 1 draws every changed map every frame, as without
+    /// this. `step` is how far (metres) a mesh in the view may have moved since the map was drawn: [`HOLD_STEP`]
+    /// unless the game has a reason for another. The shadow of what moves that slowly is then a frame late, which is
+    /// the price: a game turns this on where its frames are short.
+    pub fn set_hold(&self, frames: u32, step: f32) {
+        self.0.hold.store(frames.max(1), Ordering::Relaxed);
+        self.0.step.store(step.max(0.0).to_bits(), Ordering::Relaxed);
+    }
+
     /// The point and spot shadow views of the last frame drawn, and how many of them were drawn again.
     pub fn last_frame(&self) -> (usize, usize) {
         let drawn = self.0.drawn.lock().unwrap_or_else(|e| e.into_inner());
-        (drawn.views.len(), drawn.views.iter().filter(|v| v.verdict != Verdict::Kept).count())
+        (drawn.views.len(), drawn.views.iter().filter(|v| v.verdict.draws()).count())
     }
 }
 
@@ -176,7 +223,18 @@ impl ShadowCache {
 struct ShadowStamps {
     /// Counts the frames the stamps were made in: stamps that were not made again are not trusted.
     made: u64,
-    views: HashMap<(Entity, u32), u64>,
+    views: HashMap<(Entity, u32), ViewStamp>,
+}
+
+/// What a shadow view shows in a frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ViewStamp {
+    /// The hash of where the light stands and of every mesh in the view.
+    all: u64,
+    /// The furthest (metres) a mesh in the view moved since the frame before, when moving is all that happened there.
+    /// 0: nothing changed. Infinite: something else did (a mesh came, left or changed its shape, the light moved), or
+    /// no game asked for maps to be held ([`ShadowCache::set_hold`]) and nothing was measured.
+    step: f32,
 }
 
 /// A number for each mesh asset that changes when the asset does (added, loaded, modified).
@@ -309,6 +367,7 @@ type Caster = (
     Option<&'static MeshMorphWeights>,
     Option<&'static VisibilityRange>,
     Has<ShadowMoves>,
+    Option<&'static Aabb>,
 );
 
 /// What the stamps read of the world.
@@ -320,24 +379,67 @@ struct Casters<'w, 's> {
     versions: Res<'w, MeshVersions>,
 }
 
+/// A mesh as the frame before left it, for how far it moved since.
+struct Was {
+    /// The frame it was last in a shadow view in.
+    frame: u64,
+    stamp: u64,
+    /// What it was apart from where it stood ([`Casters::shape`]).
+    shape: u64,
+    at: Affine3A,
+    /// Where each joint of a skinned mesh stood.
+    joints: Vec<Affine3A>,
+}
+
+/// How far each mesh in the shadow views moved since the frame before, worked out for a mesh once a frame. Kept only
+/// while maps are held ([`ShadowCache::set_hold`]).
+#[derive(Default)]
+struct Travel {
+    frame: u64,
+    was: EntityHashMap<Was>,
+    now: EntityHashMap<f32>,
+    /// A list of joints to fill, kept from mesh to mesh.
+    spare: Vec<Affine3A>,
+}
+
+/// The furthest a point within `reach` of a placement's origin (in the placement's own units) is from where it was
+/// under another placement: the origin's move, and what the turn and the stretch do at that distance. Never less
+/// than the truth (the turn is measured by its largest possible effect), and infinite when it cannot be told.
+fn moved(was: &Affine3A, now: &Affine3A, reach: f32) -> f32 {
+    let turn = now.matrix3 - was.matrix3;
+    let turned = (turn.x_axis.length_squared() + turn.y_axis.length_squared() + turn.z_axis.length_squared()).sqrt();
+    let step = (now.translation - was.translation).length() + if turned > 0.0 { turned * reach } else { 0.0 };
+    if step.is_nan() {
+        f32::INFINITY
+    } else {
+        step
+    }
+}
+
+/// [`moved`] for a joint of a skinned mesh: its vertices are taken to be within [`JOINT_REACH`] of it in the world's
+/// metres, whatever the joint's own scale.
+fn joint_moved(was: &Affine3A, now: &Affine3A) -> f32 {
+    let scale = was.matrix3.x_axis.length().max(was.matrix3.y_axis.length()).max(was.matrix3.z_axis.length());
+    moved(was, now, if scale > f32::EPSILON { JOINT_REACH / scale } else { f32::INFINITY })
+}
+
 impl Casters<'_, '_> {
-    /// One mesh entity as a view's stamp takes it; `None` when its shadow moves by itself ([`ShadowMoves`]).
-    /// `eyes` is where the picture is looked at from, for a mesh that fades with the distance; `skins` remembers a
-    /// skinned mesh's pose within the frame (several views see the same body).
-    fn stamp(&self, entity: Entity, eyes: u64, skins: &mut EntityHashMap<u64>) -> Option<u64> {
+    /// One mesh entity as a view's stamp takes it, and how far it moved since the frame before
+    /// ([`ViewStamp::step`]; infinite without `travel`, which is given only while maps are held). `None` when its
+    /// shadow moves by itself ([`ShadowMoves`]). `eyes` is where the picture is looked at from, for a mesh that fades
+    /// with the distance; `skins` remembers a skinned mesh's pose within the frame (several views see the same
+    /// body).
+    fn stamp(&self, entity: Entity, eyes: u64, skins: &mut EntityHashMap<u64>, travel: Option<&mut Travel>) -> Option<(u64, f32)> {
         let mut hasher = FixedHasher.build_hasher();
         hasher.write_u64(entity.to_bits());
-        let Ok((at, mesh, skin, morph, range, moves)) = self.meshes.get(entity) else {
+        let Ok((at, mesh, skin, morph, range, moves, bounds)) = self.meshes.get(entity) else {
             // In the light's list without a place or a mesh: Bevy draws nothing for it.
-            return Some(hasher.finish());
+            return Some((hasher.finish(), 0.0));
         };
         if moves {
             return None;
         }
         place(&mut hasher, at);
-        let id = mesh.id();
-        id.hash(&mut hasher);
-        hasher.write_u64(self.versions.of.get(&id).copied().unwrap_or(0));
         if let Some(skin) = skin {
             let pose = *skins.entry(entity).or_insert_with(|| {
                 let mut pose = FixedHasher.build_hasher();
@@ -350,6 +452,27 @@ impl Casters<'_, '_> {
             });
             hasher.write_u64(pose);
         }
+        self.shape(&mut hasher, mesh, morph, range, eyes);
+        let stamp = hasher.finish();
+        let Some(travel) = travel else {
+            return Some((stamp, f32::INFINITY));
+        };
+        if let Some(step) = travel.now.get(&entity) {
+            return Some((stamp, *step));
+        }
+        let mut shape = FixedHasher.build_hasher();
+        self.shape(&mut shape, mesh, morph, range, eyes);
+        let step = self.step(entity, stamp, shape.finish(), at, skin, bounds, travel);
+        travel.now.insert(entity, step);
+        Some((stamp, step))
+    }
+
+    /// What a mesh is apart from where it stands: its mesh asset and the asset's version, its morph weights, and the
+    /// eye for a mesh that fades with the distance.
+    fn shape(&self, hasher: &mut impl Hasher, mesh: &Mesh3d, morph: Option<&MeshMorphWeights>, range: Option<&VisibilityRange>, eyes: u64) {
+        let id = mesh.id();
+        id.hash(hasher);
+        hasher.write_u64(self.versions.of.get(&id).copied().unwrap_or(0));
         match morph {
             Some(MeshMorphWeights::Value { weights }) => weights.iter().for_each(|w| hasher.write_u32(w.to_bits())),
             Some(MeshMorphWeights::Reference(of)) => {
@@ -362,7 +485,51 @@ impl Casters<'_, '_> {
         if range.is_some_and(fades) {
             hasher.write_u64(eyes);
         }
-        Some(hasher.finish())
+    }
+
+    /// How far the mesh moved since the frame before: 0 when its stamp is the same; the furthest any point of it can
+    /// have gone when only its place (or its joints' places) changed, by its bounds (or [`JOINT_REACH`] about each
+    /// joint); infinite when it was not in a shadow view the frame before, when its shape changed, or when it has no
+    /// bounds to go by. Remembers the mesh as it is now for the next frame.
+    #[allow(clippy::too_many_arguments, reason = "one mesh's row, as `stamp` read it")]
+    fn step(
+        &self,
+        entity: Entity,
+        stamp: u64,
+        shape: u64,
+        at: &GlobalTransform,
+        skin: Option<&SkinnedMesh>,
+        bounds: Option<&Aabb>,
+        travel: &mut Travel,
+    ) -> f32 {
+        let Travel { frame, was, spare, .. } = travel;
+        if let Some(old) = was.get_mut(&entity).filter(|old| old.stamp == stamp) {
+            old.frame = *frame;
+            return 0.0;
+        }
+        let here = at.affine();
+        spare.clear();
+        if let Some(skin) = skin {
+            spare.extend(skin.joints.iter().filter_map(|joint| self.places.get(*joint).ok()).map(GlobalTransform::affine));
+        }
+        match was.get_mut(&entity) {
+            Some(old) => {
+                let step = if old.shape != shape || old.joints.len() != spare.len() {
+                    f32::INFINITY
+                } else if skin.is_some() {
+                    old.joints.iter().zip(spare.iter()).map(|(was, now)| joint_moved(was, now)).fold(0.0, f32::max)
+                } else {
+                    bounds.map_or(f32::INFINITY, |bounds| moved(&old.at, &here, (bounds.center.abs() + bounds.half_extents).length()))
+                };
+                (old.frame, old.stamp, old.shape, old.at) = (*frame, stamp, shape, here);
+                std::mem::swap(&mut old.joints, spare);
+                step
+            }
+            None => {
+                was.insert(entity, Was { frame: *frame, stamp, shape, at: here, joints: std::mem::take(spare) });
+                f32::INFINITY
+            }
+        }
     }
 }
 
@@ -427,12 +594,27 @@ fn stamp_shadow_views(
     mut stamps: ResMut<ShadowStamps>,
     mut skins: Local<EntityHashMap<u64>>,
     mut before: Local<HashMap<(Entity, u32), Stamped>>,
+    mut travel: Local<Travel>,
+    mut about: Local<[HashMap<(Entity, u32), [u64; 3]>; 2]>,
 ) {
     let stamps = &mut *stamps;
     let skins = &mut *skins;
     stamps.made += 1;
     stamps.views.clear();
     skins.clear();
+    // How far the meshes moved is measured only for a game that holds maps: nothing else reads it.
+    let holds = cache.hold().0 > 1;
+    let travel = &mut *travel;
+    travel.frame += 1;
+    travel.now.clear();
+    if !holds {
+        travel.was.clear();
+    }
+    let frame = travel.frame;
+    let mut measure = if holds { Some(&mut *travel) } else { None };
+    // What each view was about the frame before and is now: its light, what every view holds, which meshes.
+    let [about_before, about_now] = &mut *about;
+    about_now.clear();
     let explain = cache.0.why.load(Ordering::Relaxed);
     let mut now: HashMap<(Entity, u32), Stamped> = HashMap::default();
     let eyes = {
@@ -446,8 +628,8 @@ fn stamp_shadow_views(
     let mut everywhere = FixedHasher.build_hasher();
     let mut moves_everywhere = None;
     for entity in &unculled {
-        match casters.stamp(entity, eyes, skins) {
-            Some(stamp) => everywhere.write_u64(stamp),
+        match casters.stamp(entity, eyes, skins, None) {
+            Some((stamp, _)) => everywhere.write_u64(stamp),
             None => moves_everywhere = Some(entity),
         }
     }
@@ -460,10 +642,14 @@ fn stamp_shadow_views(
         hasher.write_usize(seen.entities.len());
         let mut moves = moves_everywhere;
         let mut meshes = Vec::with_capacity(if explain { seen.entities.len() } else { 0 });
+        let mut step = 0.0_f32;
+        let mut members = FixedHasher.build_hasher();
         for &entity in &seen.entities {
-            match casters.stamp(entity, eyes, skins) {
-                Some(stamp) => {
+            match casters.stamp(entity, eyes, skins, measure.as_deref_mut()) {
+                Some((stamp, moved)) => {
                     hasher.write_u64(stamp);
+                    step = step.max(moved);
+                    members.write_u64(entity.to_bits());
                     if explain {
                         meshes.push((entity, stamp));
                     }
@@ -472,7 +658,13 @@ fn stamp_shadow_views(
             }
         }
         if moves.is_none() {
-            stamps.views.insert(key, hasher.finish());
+            // A held map may be behind by its meshes' moves and by nothing else: with another light, other meshes
+            // in the view or a change in what every view holds, the frame before says nothing of this one.
+            let what = [light, everywhere, members.finish()];
+            let same = about_before.get(&key) == Some(&what);
+            about_now.insert(key, what);
+            let step = if holds && same { step } else { f32::INFINITY };
+            stamps.views.insert(key, ViewStamp { all: hasher.finish(), step });
         }
         if let Some(tallies) = &mut tallies {
             let stamped = Stamped { light: light ^ everywhere, meshes };
@@ -510,6 +702,9 @@ fn stamp_shadow_views(
         tallies.retain(|key, _| now.contains_key(key));
     }
     *before = now;
+    std::mem::swap(about_before, about_now);
+    // A mesh that was in no shadow view this frame is forgotten: back in one, it is new there.
+    travel.was.retain(|_, was| was.frame == frame);
 }
 
 fn extract_stamps(from: Extract<Res<ShadowStamps>>, mut to: ResMut<ShadowStamps>) {
@@ -527,6 +722,9 @@ struct Record {
     drawn: Option<u64>,
     /// How many frames running it was drawn with that stamp.
     times: u32,
+    /// How many frames running its map was held, and how far its meshes moved in them: what the map is behind by.
+    held: u32,
+    drift: f32,
 }
 
 /// The shadow views of the frames so far, by the view Bevy keeps between frames.
@@ -535,20 +733,35 @@ struct Kept {
     frame: u64,
     /// The stamps' count when they were last read: the same count again means the main world made none.
     made: u64,
+    /// How many of this frame's views so far changed slowly enough to wait: each one's number among them says whose
+    /// turn it is.
+    slow: u32,
     views: HashMap<RetainedViewEntity, Record>,
 }
 
 impl Kept {
+    /// The next frame begins.
+    fn next_frame(&mut self) {
+        self.frame += 1;
+        self.slow = 0;
+    }
+
     /// One view of this frame, which draws into `target` and shows what `stamp` says (`None`: not known): whether the
     /// map it drew before still stands ([`Verdict::Kept`]: nothing is drawn), or why it is drawn. A map stands when the
     /// view was there the frame before with the same target, was drawn with this stamp the last two times it was drawn
     /// (what the GPU side has of a change can come a frame after the change itself: a mesh still on its way to the
     /// GPU, a material that was not ready), and this is not the frame of its refresh (one frame in `refresh`, a
     /// different one for each view).
-    fn judge(&mut self, key: RetainedViewEntity, target: u64, stamp: Option<u64>, refresh: u32) -> Verdict {
+    ///
+    /// `hold` is [`ShadowCache::hold`]: with more than one frame in it, a view that changed waits
+    /// ([`Verdict::Held`]: nothing is drawn, its map is of an earlier frame) when all that changed since its map was
+    /// drawn is that meshes moved, by no more than the step in all. Such views take turns: of the frame's, in the
+    /// order they come, each is drawn one frame in `hold.0` (so about as many are drawn in every frame), and none
+    /// waits longer than that.
+    fn judge(&mut self, key: RetainedViewEntity, target: u64, stamp: Option<ViewStamp>, refresh: u32, hold: (u32, f32)) -> Verdict {
         let frame = self.frame;
         let first = !self.views.contains_key(&key);
-        let record = self.views.entry(key).or_insert(Record { seen: 0, target, drawn: None, times: 0 });
+        let record = self.views.entry(key).or_insert(Record { seen: 0, target, drawn: None, times: 0, held: 0, drift: 0.0 });
         // A view that was not there the frame before, or draws somewhere else now: what its map holds is not known.
         let new = first || record.seen + 1 != frame || record.target != target;
         if new {
@@ -558,17 +771,41 @@ impl Kept {
         record.seen = frame;
         let slot = key.main_entity.id().to_bits().wrapping_mul(7).wrapping_add(u64::from(key.subview_index));
         let due = refresh != 0 && frame.wrapping_add(slot).is_multiple_of(u64::from(refresh));
+        let all = stamp.map(|stamp| stamp.all);
         let verdict = match stamp {
             _ if new => Verdict::New,
             None => Verdict::Unstamped,
-            Some(_) if record.drawn != stamp => Verdict::Changed,
+            Some(now) if record.drawn != all => {
+                // Slow: its map is of a picture that is known, what moved since the frame before is known and is
+                // something (a stamp that changed with nothing moved is not understood), and with what moved while
+                // the map waited it is still within the step.
+                let slow = hold.0 > 1 && record.drawn.is_some() && now.step > 0.0 && record.drift + now.step <= hold.1;
+                let mut turn = false;
+                if slow {
+                    turn = frame.wrapping_add(u64::from(self.slow)).is_multiple_of(u64::from(hold.0));
+                    self.slow += 1;
+                }
+                if slow && !turn && record.held + 1 < hold.0 {
+                    Verdict::Held
+                } else {
+                    Verdict::Changed
+                }
+            }
             Some(_) if record.times < 2 => Verdict::Settling,
             Some(_) if due => Verdict::Refresh,
             Some(_) => Verdict::Kept,
         };
-        if verdict != Verdict::Kept {
-            record.times = if stamp.is_some() && record.drawn == stamp { record.times.saturating_add(1) } else { 1 };
-            record.drawn = stamp;
+        match verdict {
+            Verdict::Kept => {}
+            Verdict::Held => {
+                record.held += 1;
+                record.drift += stamp.map_or(0.0, |stamp| stamp.step);
+            }
+            _ => {
+                record.times = if all.is_some() && record.drawn == all { record.times.saturating_add(1) } else { 1 };
+                record.drawn = all;
+                (record.held, record.drift) = (0, 0.0);
+            }
         }
         verdict
     }
@@ -601,7 +838,7 @@ fn keep_unchanged_shadow_maps(
     mut report: Local<Vec<ViewDrawn>>,
 ) {
     let kept = &mut *kept;
-    kept.frame += 1;
+    kept.next_frame();
     // Nothing is kept while the cache is off, when the main world made no stamps since the last frame, or while a
     // pipeline compiles (its meshes are left out of the pass they would be in).
     let distrust = if !cache.on() {
@@ -614,7 +851,7 @@ fn keep_unchanged_shadow_maps(
         None
     };
     kept.made = stamps.made;
-    let refresh = cache.refresh();
+    let (refresh, hold) = (cache.refresh(), cache.hold());
     // Spot maps are layers of the directional lights' texture, after the cascades: how many cascades there are is the
     // texture's layers less the spots.
     let spots = views.iter().filter(|(_, _, light, ..)| matches!(light, LightEntity::Spot { .. })).count() as u32;
@@ -633,9 +870,9 @@ fn keep_unchanged_shadow_maps(
         let retained = view.retained_view_entity;
         let key = (retained.main_entity.id(), retained.subview_index);
         let stamp = stamps.views.get(&key).copied().filter(|_| distrust.is_none());
-        let verdict = kept.judge(retained, target_of(shadow, base), stamp, refresh);
+        let verdict = kept.judge(retained, target_of(shadow, base), stamp, refresh, hold);
         let want = match verdict {
-            Verdict::Kept => idle,
+            Verdict::Kept | Verdict::Held => idle,
             _ if culls => core,
             _ => lean,
         };
@@ -648,7 +885,7 @@ fn keep_unchanged_shadow_maps(
     let mut drawn = cache.0.drawn.lock().unwrap_or_else(|e| e.into_inner());
     drawn.since.0 += 1;
     drawn.since.1 += report.len() as u64;
-    drawn.since.2 += report.iter().filter(|v| v.verdict != Verdict::Kept).count() as u64;
+    drawn.since.2 += report.iter().filter(|v| v.verdict.draws()).count() as u64;
     drawn.distrust = distrust;
     drawn.views.clone_from(&report);
 }
@@ -667,6 +904,13 @@ pub struct ShadowCacheArgs {
     /// `true`: from now on the game notes which meshes change each view's picture, and every call lists the views with
     /// what changed them since the call before. `false` stops it. Omitted: unchanged.
     pub why: Option<bool>,
+    /// A map whose view changes slowly waits for its turn: it is drawn one frame in this many (2: every other frame)
+    /// and stands in between, a frame late. 1 (the default): every changed map is drawn every frame. Omitted:
+    /// unchanged.
+    pub hold: Option<u32>,
+    /// What slowly is, for `hold`: how far (metres) a mesh in the view may have moved since its map was drawn (0.01 by
+    /// default). Omitted: unchanged.
+    pub step: Option<f32>,
 }
 
 /// A point light's views, in Bevy's order.
@@ -713,6 +957,10 @@ fn shadow_cache(In(call): In<Call<ShadowCacheArgs>>, world: &World) -> ToolResul
     if let Some(lean) = call.args.lean {
         cache.set_lean(lean);
     }
+    if call.args.hold.is_some() || call.args.step.is_some() {
+        let (frames, step) = cache.hold();
+        cache.set_hold(call.args.hold.unwrap_or(frames), call.args.step.unwrap_or(step));
+    }
     if let Some(why) = call.args.why {
         cache.0.why.store(why, Ordering::Relaxed);
         if !why {
@@ -729,13 +977,19 @@ fn shadow_cache(In(call): In<Call<ShadowCacheArgs>>, world: &World) -> ToolResul
         frames => format!("an unchanged map is drawn again every {frames} frames"),
     };
     let count = |verdict: Verdict| views.iter().filter(|v| v.verdict == verdict).count();
-    let kept = count(Verdict::Kept);
+    let (kept, held) = (count(Verdict::Kept), count(Verdict::Held));
     let mut out = format!(
         "shadow cache: {} · {} point and spot shadow views in the last frame, {} drawn, {kept} kept ({refresh})",
         if cache.on() { "on" } else { "off" },
         views.len(),
-        views.len() - kept,
+        views.len() - kept - held,
     );
+    let (frames, step) = cache.hold();
+    if frames > 1 {
+        out += &format!(
+            "\n  held: {held} wait for their turn (a map whose meshes moved less than {step} m since it was drawn is drawn one frame in {frames})"
+        );
+    }
     let reasons: Vec<String> = [
         (Verdict::Changed, "changed"),
         (Verdict::Settling, "drawn the second time after a change"),
@@ -785,6 +1039,7 @@ fn shadow_cache(In(call): In<Call<ShadowCacheArgs>>, world: &World) -> ToolResul
                 Verdict::Changed => "drawn (changed)",
                 Verdict::Settling => "drawn (the second time after a change)",
                 Verdict::Refresh => "drawn (its refresh)",
+                Verdict::Held => "held (changes slowly: drawn on its turn)",
             };
             let told = match tallies.get(&view.key) {
                 None => "nothing noted yet".to_owned(),
@@ -840,7 +1095,20 @@ mod tests {
     fn stamp(world: &mut World, light: Entity, face: u32) -> Option<u64> {
         // The same system every time: it remembers the frame before.
         world.run_system_cached(stamp_shadow_views).unwrap();
-        world.resource::<ShadowStamps>().views.get(&(light, face)).copied()
+        world.resource::<ShadowStamps>().views.get(&(light, face)).map(|stamp| stamp.all)
+    }
+
+    /// The view's stamp after one more frame, and how far the frame says its meshes moved.
+    fn step(world: &mut World, light: Entity, face: u32) -> (u64, f32) {
+        world.run_system_cached(stamp_shadow_views).unwrap();
+        let stamp = world.resource::<ShadowStamps>().views[&(light, face)];
+        (stamp.all, stamp.step)
+    }
+
+    fn bounded(world: &mut World, at: Vec3, half: f32) -> Entity {
+        let entity = mesh(world, at);
+        world.entity_mut(entity).insert(Aabb { center: Vec3A::ZERO, half_extents: Vec3A::splat(half) });
+        entity
     }
 
     fn move_to(world: &mut World, entity: Entity, at: Vec3) {
@@ -944,11 +1212,27 @@ mod tests {
         judged(kept, key, target, stamp, refresh) == Verdict::Kept
     }
 
+    /// No map waits for a turn: every changed one is drawn, as a game that never asked has it.
+    const NO_HOLD: (u32, f32) = (1, HOLD_STEP);
+
+    /// A stamp of a frame in which nobody measured how far the meshes moved.
+    fn unmeasured(all: u64) -> ViewStamp {
+        ViewStamp { all, step: f32::INFINITY }
+    }
+
     fn judged(kept: &mut Kept, key: RetainedViewEntity, target: u64, stamp: Option<u64>, refresh: u32) -> Verdict {
-        kept.frame += 1;
-        let verdict = kept.judge(key, target, stamp, refresh);
+        kept.next_frame();
+        let verdict = kept.judge(key, target, stamp.map(unmeasured), refresh, NO_HOLD);
         kept.forget_the_gone();
         verdict
+    }
+
+    /// A frame of several views, each with its stamp and how far its meshes moved, with maps held as `hold` says.
+    fn held_frame(kept: &mut Kept, views: &[(RetainedViewEntity, u64, f32)], hold: (u32, f32)) -> Vec<Verdict> {
+        kept.next_frame();
+        let verdicts = views.iter().map(|&(key, all, step)| kept.judge(key, 1, Some(ViewStamp { all, step }), 0, hold)).collect();
+        kept.forget_the_gone();
+        verdicts
     }
 
     #[test]
@@ -989,9 +1273,9 @@ mod tests {
         let keys = [view(7, 0), view(7, 1), view(8, 0)];
         let mut drawn_at: Vec<Vec<u64>> = vec![Vec::new(); keys.len()];
         for _ in 0..(3 + 4 * u64::from(refresh)) {
-            kept.frame += 1;
+            kept.next_frame();
             for (index, key) in keys.iter().enumerate() {
-                if kept.judge(*key, 1, Some(10), refresh) == Verdict::Refresh {
+                if kept.judge(*key, 1, Some(unmeasured(10)), refresh, NO_HOLD) == Verdict::Refresh {
                     drawn_at[index].push(kept.frame);
                 }
             }
@@ -1014,6 +1298,160 @@ mod tests {
         assert_eq!(judged(&mut kept, key, 1, Some(11), 0), Verdict::Changed);
         assert_eq!(judged(&mut kept, key, 1, None, 0), Verdict::Unstamped);
         assert_eq!(judged(&mut kept, key, 2, Some(11), 0), Verdict::New, "another target");
+    }
+
+    #[test]
+    fn maps_are_held_only_for_a_game_that_asks() {
+        let cache = ShadowCache::default();
+        assert_eq!(cache.hold(), (1, HOLD_STEP));
+        cache.set_hold(2, 0.02);
+        assert_eq!(cache.hold(), (2, 0.02));
+        cache.set_hold(0, -1.0);
+        assert_eq!(cache.hold(), (1, 0.0), "no frames is every frame, and a step is not less than none");
+    }
+
+    #[test]
+    fn a_view_says_how_far_its_meshes_moved_while_maps_are_held_and_when_moving_is_all_that_happened() {
+        let mut world = world();
+        let (body, wall) = (bounded(&mut world, Vec3::X, 0.5), bounded(&mut world, Vec3::Y, 0.5));
+        let light = spot(&mut world, &[body, wall]);
+        step(&mut world, light, 0);
+        move_to(&mut world, body, Vec3::new(1.004, 0.0, 0.0));
+        assert_eq!(step(&mut world, light, 0).1, f32::INFINITY, "nobody holds maps: nothing is measured");
+
+        world.resource::<ShadowCache>().set_hold(2, HOLD_STEP);
+        assert_eq!(step(&mut world, light, 0).1, f32::INFINITY, "the first frame of it has no frame before");
+        let (still, none) = step(&mut world, light, 0);
+        assert_eq!(none, 0.0, "nothing moved");
+        move_to(&mut world, body, Vec3::new(1.008, 0.0, 0.0));
+        let (after, went) = step(&mut world, light, 0);
+        assert_ne!(after, still);
+        assert!((went - 0.004).abs() < 1e-5, "the body went 4 mm: {went}");
+
+        // A turn where it stands moves its far corner: no less than the angle times how far the corner is.
+        let turned = Transform::from_translation(Vec3::new(1.008, 0.0, 0.0)).with_rotation(Quat::from_rotation_y(0.01));
+        *world.get_mut::<GlobalTransform>(body).unwrap() = GlobalTransform::from(turned);
+        let swung = step(&mut world, light, 0).1;
+        let corner = Vec3::splat(0.5).length();
+        assert!(swung >= 0.0099 * corner && swung < 0.02, "{swung}");
+
+        let bare = mesh(&mut world, Vec3::Z);
+        world.get_mut::<VisibleMeshEntities>(light).unwrap().entities.push(bare);
+        assert_eq!(step(&mut world, light, 0).1, f32::INFINITY, "another mesh in the view: the frame before says nothing of it");
+        assert_eq!(step(&mut world, light, 0).1, 0.0);
+        move_to(&mut world, bare, Vec3::new(0.0, 0.0, 1.001));
+        assert_eq!(step(&mut world, light, 0).1, f32::INFINITY, "a mesh without bounds: how far its points went is not known");
+
+        assert_eq!(step(&mut world, light, 0).1, 0.0);
+        move_to(&mut world, light, Vec3::new(0.0, 3.0, 0.0));
+        assert_eq!(step(&mut world, light, 0).1, f32::INFINITY, "the light moved");
+
+        assert_eq!(step(&mut world, light, 0).1, 0.0);
+        let id = world.get::<Mesh3d>(body).unwrap().id();
+        world.write_message(AssetEvent::Modified { id });
+        world.run_system_once(count_mesh_changes).unwrap();
+        assert_eq!(step(&mut world, light, 0).1, f32::INFINITY, "the mesh itself changed");
+    }
+
+    #[test]
+    fn a_skinned_mesh_moved_as_far_as_its_joints_did() {
+        let mut world = world();
+        world.resource::<ShadowCache>().set_hold(2, HOLD_STEP);
+        let (hip, hand) = (world.spawn(GlobalTransform::IDENTITY).id(), world.spawn(GlobalTransform::from_translation(Vec3::Y)).id());
+        let body = mesh(&mut world, Vec3::X);
+        world.entity_mut(body).insert(SkinnedMesh { inverse_bindposes: Handle::default(), joints: vec![hip, hand] });
+        let light = spot(&mut world, &[body]);
+        step(&mut world, light, 0);
+        assert_eq!(step(&mut world, light, 0).1, 0.0, "a body that holds its pose");
+        move_to(&mut world, hand, Vec3::new(0.0, 1.003, 0.0));
+        let reached = step(&mut world, light, 0).1;
+        assert!((reached - 0.003).abs() < 1e-5, "the hand went 3 mm: {reached}");
+
+        // A joint that turns where it stands moves what hangs on it: taken to be within half a metre of it.
+        *world.get_mut::<GlobalTransform>(hip).unwrap() = GlobalTransform::from(Transform::from_rotation(Quat::from_rotation_z(0.01)));
+        let turned = step(&mut world, light, 0).1;
+        assert!(turned >= 0.0099 * JOINT_REACH && turned < 0.01, "{turned}");
+
+        // The same turn of a joint a hundred times smaller (a rig made in centimetres) moves the same half metre.
+        let small = |turn: f32| GlobalTransform::from(Transform::from_scale(Vec3::splat(0.01)).with_rotation(Quat::from_rotation_z(turn)));
+        *world.get_mut::<GlobalTransform>(hip).unwrap() = small(0.0);
+        step(&mut world, light, 0);
+        *world.get_mut::<GlobalTransform>(hip).unwrap() = small(0.01);
+        let small_turned = step(&mut world, light, 0).1;
+        assert!((small_turned - turned).abs() < 1e-4, "{small_turned} and {turned}");
+
+        world.get_mut::<SkinnedMesh>(body).unwrap().joints.pop();
+        assert_eq!(step(&mut world, light, 0).1, f32::INFINITY, "another set of joints: not the body the frame before had");
+    }
+
+    #[test]
+    fn a_map_that_changes_slowly_waits_for_its_turn_and_one_that_changes_fast_does_not() {
+        let hold = (2, 0.01);
+        let (mut kept, slow, fast) = (Kept::default(), view(7, 0), view(8, 0));
+        for _ in 0..3 {
+            held_frame(&mut kept, &[(slow, 1, 0.0), (fast, 1, 0.0)], hold);
+        }
+        let frames: Vec<Vec<Verdict>> = (0..6).map(|n| held_frame(&mut kept, &[(slow, 2 + n, 0.002), (fast, 2 + n, 0.05)], hold)).collect();
+        assert!(frames.iter().all(|frame| frame[1] == Verdict::Changed), "what went 5 cm in a frame is drawn in every frame: {frames:?}");
+        let turns: Vec<Verdict> = frames.iter().map(|frame| frame[0]).collect();
+        assert_eq!(turns.iter().filter(|verdict| **verdict == Verdict::Held).count(), 3, "{turns:?}");
+        assert!(turns.windows(2).all(|pair| pair[0] != pair[1]), "drawn every other frame: {turns:?}");
+        assert!(turns.iter().all(|verdict| matches!(verdict, Verdict::Held | Verdict::Changed)), "{turns:?}");
+        // The same frames for a game that did not ask: all drawn.
+        let unasked: Vec<Verdict> = (0..4).map(|n| held_frame(&mut kept, &[(slow, 50 + n, 0.002)], NO_HOLD)[0]).collect();
+        assert!(unasked.iter().all(|verdict| verdict.draws()), "{unasked:?}");
+    }
+
+    #[test]
+    fn slow_views_take_turns_so_that_as_many_are_drawn_in_every_frame() {
+        let hold = (2, 0.01);
+        let mut kept = Kept::default();
+        let keys = [view(7, 0), view(7, 1), view(8, 0), view(9, 0)];
+        let all = |stamp: u64, step: f32| keys.map(|key| (key, stamp, step));
+        for _ in 0..3 {
+            held_frame(&mut kept, &all(1, 0.0), hold);
+        }
+        let mut before = Vec::new();
+        for n in 0..6 {
+            let verdicts = held_frame(&mut kept, &all(2 + n, 0.001), hold);
+            assert_eq!(verdicts.iter().filter(|verdict| **verdict == Verdict::Held).count(), 2, "frame {n}: {verdicts:?}");
+            before = verdicts;
+        }
+        // One of them comes to rest: the others go on, and none waits two frames running.
+        for n in 0..6 {
+            let mut views = all(20 + n, 0.001);
+            views[0] = (keys[0], 20, 0.0);
+            let verdicts = held_frame(&mut kept, &views, hold);
+            for (was, now) in before.iter().zip(&verdicts) {
+                assert!(!(*was == Verdict::Held && *now == Verdict::Held), "frame {n}: {before:?} then {verdicts:?}");
+            }
+            before = verdicts;
+        }
+        assert_eq!(before[0], Verdict::Kept, "the one at rest has its map kept");
+    }
+
+    #[test]
+    fn a_held_map_is_never_further_behind_than_the_step_and_never_held_on_what_is_not_understood() {
+        // One frame in four, a centimetre: at 4 mm a frame the third frame of waiting would be 12 mm behind.
+        let hold = (4, 0.01);
+        let (mut kept, key) = (Kept::default(), view(7, 0));
+        for _ in 0..3 {
+            held_frame(&mut kept, &[(key, 1, 0.0)], hold);
+        }
+        let verdicts: Vec<Verdict> = (0..9).map(|n| held_frame(&mut kept, &[(key, 2 + n, 0.004)], hold)[0]).collect();
+        use Verdict::{Changed, Held};
+        assert_eq!(verdicts, [Changed, Held, Held, Changed, Changed, Held, Held, Changed, Changed]);
+        // Not this view's turn in any of the next frames, and a small step would wait in each. A stamp that changed
+        // with nothing moved, with more than a move, or with a move nobody could measure is drawn at once.
+        assert_eq!(held_frame(&mut kept, &[(key, 100, 0.0)], hold)[0], Changed);
+        assert_eq!(held_frame(&mut kept, &[(key, 101, f32::INFINITY)], hold)[0], Changed);
+        assert_eq!(held_frame(&mut kept, &[(key, 102, f32::NAN)], hold)[0], Changed);
+        // A map drawn without a stamp is of no known picture: the next change is drawn, however small.
+        kept.next_frame();
+        assert_eq!(kept.judge(key, 1, None, 0, hold), Verdict::Unstamped);
+        kept.forget_the_gone();
+        assert_eq!(held_frame(&mut kept, &[(key, 103, 0.001)], hold)[0], Changed);
+        assert_eq!(held_frame(&mut kept, &[(key, 104, 0.001)], hold)[0], Held, "and from then on a small one waits");
     }
 
     #[test]
