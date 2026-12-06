@@ -104,11 +104,15 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   level, a level placed before another, or a bolt fired more before a fight no longer moves the ids of the other
   levels' entities or of a fight's monsters, nor what they roll.
 - Bevy's GPU light clustering starts with room for a level's lamps (`shards_light`, with `render`): each view's
-  lists start at 8192 Z slices and 262144 indices in place of Bevy's 1024 and 65536. Bevy grows a list only after a
-  frame overflowed it, and in that frame and the few it takes to read the count back some lights are missing from
-  tiles of the screen (its own warning: "the scene lighting may have been corrupted for a few frames"). A level of
-  two hundred lamps overflowed the Z slices the first time many came into view together. A game that set more keeps
-  it.
+  list of Z slices starts at 8192 in place of Bevy's 1024. Bevy grows a list only after a frame overflowed it, and in
+  that frame and the few it takes to read the count back some lights are missing from tiles of the screen (its own
+  warning: "the scene lighting may have been corrupted for a few frames"). A level of two hundred lamps overflowed
+  the Z slices the first time many came into view together. A game that set more keeps it. The list of indices
+  stays at Bevy's 65536: Bevy makes that buffer anew for every view every frame at its capacity, zeroes and upload,
+  on the render thread before the passes are encoded. It started at 262144 here for a week, and that was 0.7 to
+  0.9 ms of every frame for a world camera and a view model's (a game's frame rate in a 2560x1440 window went from
+  126 to 139 frames a second up to 141 to 147, and from 167 to 195 in a small room), in a game whose fullest view
+  held 37 thousand indices. A game whose views hold more sets its own `initial_index_list_capacity`.
 - A level can say where its rooms are, and what stands in rooms no camera sees is not drawn (`shards_level::portals`,
   the content kind `portals`, `SIMULATION = false`: one definition per level, under the level's id, with the rooms as
   boxes and the portals between them as boxes over each doorway, window or shaft). Bevy culls by the frustum alone,
