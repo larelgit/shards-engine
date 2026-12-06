@@ -23,9 +23,8 @@ pub struct LightPicture {
     pub owner: Entity,
 }
 
-/// The room a view's lists of Bevy's GPU light clustering start with: its Z slices, and its indices.
+/// The room a view's list of Z slices starts with in Bevy's GPU light clustering.
 const CLUSTER_Z_SLICES: usize = 8192;
-const CLUSTER_INDICES: usize = 1 << 18;
 
 pub(crate) fn plugin(app: &mut App) {
     app.add_systems(Startup, roomy_cluster_lists);
@@ -39,15 +38,24 @@ pub(crate) fn plugin(app: &mut App) {
     }
 }
 
-/// `Startup`: the lists of Bevy's GPU light clustering start with room for a level's lamps coming into view at once.
+/// `Startup`: the list of Z slices of Bevy's GPU light clustering starts with room for a level's lamps coming into
+/// view at once.
 ///
 /// Bevy 0.20 starts each view's lists small (1024 Z slices, 65536 indices) and makes them bigger only after a frame
 /// overflowed them: in that frame, and in the few it takes to read the count back from the GPU, some lights are
 /// missing from some clusters (tiles of the screen go dark), and Bevy warns that "the scene lighting may have been
-/// corrupted for a few frames". A level of a couple of hundred lamps overflows the first list the first time many of
+/// corrupted for a few frames". A level of a couple of hundred lamps overflows the Z slices the first time many of
 /// them are in view together: a door opens on a hall, the lamps of rooms that came into sight are shown at once
-/// (`shards_level::portals`). Starting bigger costs about a megabyte of buffers a view and takes those frames away. A
-/// game that set more keeps it; without GPU clustering there is nothing to set.
+/// (`shards_level::portals`). Starting that list bigger costs a hundred kilobytes of buffer a view, which nothing
+/// writes, and takes those frames away. A game that set more keeps it; without GPU clustering there is nothing to
+/// set.
+///
+/// The list of indices is left as Bevy starts it, on purpose. Bevy makes that buffer anew for every view every frame
+/// at the size of its *capacity*: it fills that many zeroes and uploads them (`prepare_clusters_for_gpu_clustering`),
+/// in the render schedule's one chain before the passes are encoded. At 262144 indices, where this once started it,
+/// that was 0.7 to 0.9 ms of every frame on the render thread for a world camera and a view model's, in a game whose
+/// fullest view held 37 thousand. A game whose views hold more than Bevy's 65536 sets its own
+/// `initial_index_list_capacity`, and pays for it by the index.
 fn roomy_cluster_lists(settings: Option<ResMut<GlobalClusterSettings>>) {
     let Some(mut settings) = settings else {
         return;
@@ -55,12 +63,11 @@ fn roomy_cluster_lists(settings: Option<ResMut<GlobalClusterSettings>>) {
     let Some(gpu) = settings.gpu_clustering else {
         return;
     };
-    if gpu.initial_z_slice_list_capacity >= CLUSTER_Z_SLICES && gpu.initial_index_list_capacity >= CLUSTER_INDICES {
+    if gpu.initial_z_slice_list_capacity >= CLUSTER_Z_SLICES {
         return;
     }
     if let Some(gpu) = settings.gpu_clustering.as_mut() {
-        gpu.initial_z_slice_list_capacity = gpu.initial_z_slice_list_capacity.max(CLUSTER_Z_SLICES);
-        gpu.initial_index_list_capacity = gpu.initial_index_list_capacity.max(CLUSTER_INDICES);
+        gpu.initial_z_slice_list_capacity = CLUSTER_Z_SLICES;
     }
 }
 
@@ -203,7 +210,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_cluster_lists_start_with_room_and_a_game_that_set_more_keeps_it() {
+    fn the_z_slices_start_with_room_the_indices_stay_and_a_game_that_set_more_keeps_it() {
         use bevy::light::cluster::GlobalClusterGpuSettings;
         let settings = |gpu: Option<(usize, usize)>| GlobalClusterSettings {
             supports_storage_buffers: true,
@@ -218,9 +225,11 @@ mod tests {
             world.run_system_once(roomy_cluster_lists).unwrap();
             world.resource::<GlobalClusterSettings>().gpu_clustering.map(|g| (g.initial_z_slice_list_capacity, g.initial_index_list_capacity))
         };
-        // Bevy's own start; a game that asked for more of one; no GPU clustering on this machine.
-        assert_eq!(after(Some((1024, 65536))), Some((CLUSTER_Z_SLICES, CLUSTER_INDICES)));
-        assert_eq!(after(Some((1 << 20, 65536))), Some((1 << 20, CLUSTER_INDICES)));
+        // Bevy's own start: the Z slices get room, and the indices, which cost a frame by their number, stay. A game
+        // that asked for more of either keeps it; no GPU clustering on this machine.
+        assert_eq!(after(Some((1024, 65536))), Some((CLUSTER_Z_SLICES, 65536)));
+        assert_eq!(after(Some((1 << 20, 65536))), Some((1 << 20, 65536)));
+        assert_eq!(after(Some((1024, 1 << 18))), Some((CLUSTER_Z_SLICES, 1 << 18)));
         assert_eq!(after(None), None);
         // And a game without Bevy's renderer has no such settings: the system does nothing.
         World::new().run_system_once(roomy_cluster_lists).unwrap();
