@@ -71,7 +71,9 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   stamp changes however little a body in it moves, so one idle animated body under a lamp had that lamp's map drawn
   in every frame. Asked to, the main world now measures how far each mesh in a shadow view can have moved since the
   frame before (its origin's move plus what its turn does at the far corner of its `Aabb`; each joint of a skinned
-  mesh the same, with half a metre of reach), and the render world keeps the map of a view in which moving is all
+  mesh the same, out to the furthest vertex that follows it, by the boxes Bevy keeps around each joint's vertices:
+  a skinned mesh without them, and any mesh with morph weights, cannot be measured), and the render world keeps the
+  map of a view in which moving is all
   that happened and the furthest move since the map was drawn is within `step` (`SHADOW_HOLD_STEP`, 1 cm: half of a
   spot's depth bias). Such views take turns, each drawn one frame in `frames` and about as many in every frame; a
   view whose light moved, in which a mesh came, left, changed its shape or cannot be measured, or moved further, is
@@ -523,6 +525,9 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   and the timing `field_timing` (`#[ignore]`) in `physics/world.rs`.
 
 ### Fixed
+- A shadow view's stamp says which bind poses a skinned mesh is bound by, and which version of them
+  (`shards_light::shadow_cache`): other poses put under the same handle moved no joint, so the stamp was the same
+  and the map of the body as it had been bound was kept.
 - The sandbox's remains that go in the same tick leave their tombstones in `AiId` order (`fate::remove_corpses`), and so
   do the pieces of a layout rebuilt after a content edit. They went in the order of a query, which follows the tables the
   entities sit in, and a snapshot's twin, which spawned them in another table order, buried them differently: the nightly
