@@ -66,6 +66,17 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- Shadow maps of what changes slowly can wait for their turn (`shards_light::shadow_cache`, the `render` feature; off
+  unless a game calls `ShadowCache::set_hold(frames, step)`; the manual's "Shadow maps kept between frames"). A view's
+  stamp changes however little a body in it moves, so one idle animated body under a lamp had that lamp's map drawn
+  in every frame. Asked to, the main world now measures how far each mesh in a shadow view can have moved since the
+  frame before (its origin's move plus what its turn does at the far corner of its `Aabb`; each joint of a skinned
+  mesh the same, with half a metre of reach), and the render world keeps the map of a view in which moving is all
+  that happened and the furthest move since the map was drawn is within `step` (`SHADOW_HOLD_STEP`, 1 cm: half of a
+  spot's depth bias). Such views take turns, each drawn one frame in `frames` and about as many in every frame; a
+  view whose light moved, in which a mesh came, left, changed its shape or cannot be measured, or moved further, is
+  drawn at once, as before. The held shadow is a frame late and less than the step wrong. The tool takes `hold=` and
+  `step=` and says how many views wait. Nothing changes for a game that does not ask.
 - Scene cameras (K3) that roll and keep the first-person view model (the manual's "Scene cameras (K3)"): a shot's key
   may say `roll_deg` (degrees, -180 to 180, default 0), the camera turned about its line of sight after it looks at
   `look`. Positive tips the picture's right side down (the head's right ear toward its shoulder, so the world's horizon

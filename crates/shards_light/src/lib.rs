@@ -36,7 +36,7 @@ mod tools;
 #[cfg(feature = "render")]
 pub use render::LightPicture;
 #[cfg(feature = "render")]
-pub use shadow_cache::{ShadowCache, ShadowCacheArgs, ShadowMoves, REFRESH as SHADOW_REFRESH};
+pub use shadow_cache::{ShadowCache, ShadowCacheArgs, ShadowMoves, HOLD_STEP as SHADOW_HOLD_STEP, REFRESH as SHADOW_REFRESH};
 
 use ai_core::{AiAppExt, AiCamera};
 use std::collections::BTreeMap;
