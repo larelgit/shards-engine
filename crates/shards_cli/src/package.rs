@@ -235,7 +235,13 @@ fn build(game: &Game, features: &[String], profile: &str) -> Result<Built, Strin
     }
     let status = child.wait().map_err(|e| format!("cargo: {e}"))?;
     if !status.success() {
-        return Err(format!("the build failed ({status}): see cargo's messages above"));
+        let named = if with_dlss {
+            // What the command cannot undo: cargo has no way to unname a target its configuration names.
+            "; a game with NVIDIA DLSS is built for no named target on Windows, and a `build.target` in its `.cargo/config.toml` makes the program fail to link"
+        } else {
+            ""
+        };
+        return Err(format!("the build failed ({status}): see cargo's messages above{named}"));
     }
     let exe = exe.ok_or("cargo built no program")?;
     say(format!("built: {}", exe.display()));
@@ -303,6 +309,8 @@ fn build_command(game: &Game, features: &[String], profile: &str, os: &str, wind
             // it was itself built with: built without the flag, it links the wrong one and the program does
             // not link (`unresolved external symbol __imp_isalpha`).
             how.push("C runtime linked in, in build scripts too (NVIDIA DLSS)".into());
+            // A target named in the environment would be the `--target` this leaves out.
+            cargo.env_remove("CARGO_BUILD_TARGET");
         } else {
             // With `--target`, the flags reach the game's crates and not build scripts.
             cargo.args(["--target", &format!("{}-pc-windows-msvc", std::env::consts::ARCH)]);
@@ -427,18 +435,22 @@ fn dlss_library(message: &Value, os: &str) -> Option<Result<PathBuf, String>> {
         Some(rel.join("nvngx_dlss.dll")).filter(|file| file.is_file())
     } else {
         // The one with the SDK's version after it; the newest of several.
-        let mut files: Vec<PathBuf> = std::fs::read_dir(&rel)
+        std::fs::read_dir(&rel)
             .into_iter()
             .flatten()
             .filter_map(|entry| entry.ok().map(|e| e.path()))
             .filter(|file| file.is_file() && file.file_name().is_some_and(|name| name.to_string_lossy().starts_with("libnvidia-ngx-dlss.so")))
-            .collect();
-        files.sort();
-        files.pop()
+            .max_by_key(|file| version_of(file))
     };
     Some(found.ok_or_else(|| {
         format!("the game is built with NVIDIA DLSS, and the SDK it linked has no library for players in {}: a package without it has no DLSS", rel.display())
     }))
+}
+
+/// The numbers of a library's version, after its name (`libnvidia-ngx-dlss.so.310.10.0`: 310, 10, 0), to compare as
+/// numbers: 310.10.0 is after 310.9.1.
+fn version_of(file: &Path) -> Vec<u64> {
+    file.file_name().map(|name| name.to_string_lossy().split('.').filter_map(|part| part.parse().ok()).collect()).unwrap_or_default()
 }
 
 /// Adds a flag for rustc to the ones the environment already gives (a variable replaces those of
@@ -1166,6 +1178,7 @@ mod tests {
         let (dlss, how) = build_command(&game, &["dlss".to_owned()], "dist", "windows", true, true).unwrap();
         assert!(!arguments(&dlss).contains(&"--target".to_owned()), "the flag reaches build scripts only without it: {:?}", arguments(&dlss));
         assert!(flags(&dlss).contains("+crt-static"));
+        assert!(dlss.get_envs().any(|(name, value)| name == "CARGO_BUILD_TARGET" && value.is_none()), "nor a target named in the environment");
         assert!(how.iter().any(|h| h.contains("in build scripts too")), "{how:?}");
 
         // What `cargo metadata` says of a game built with and without the feature.
@@ -1208,6 +1221,8 @@ mod tests {
             std::fs::write(linux.join("rel").join(file), b"x").unwrap();
         }
         assert_eq!(dlss_library(&message(&linux), "linux").unwrap().unwrap(), linux.join("rel").join("libnvidia-ngx-dlss.so.310.9.1"));
+        std::fs::write(linux.join("rel").join("libnvidia-ngx-dlss.so.310.10.0"), b"x").unwrap();
+        assert_eq!(dlss_library(&message(&linux), "linux").unwrap().unwrap(), linux.join("rel").join("libnvidia-ngx-dlss.so.310.10.0"), "the newest by its numbers");
         // Another package's build script, and a message of another kind, name no such library.
         let mut other = message(&windows.join("x64"));
         other["package_id"] = "registry+https://github.com/rust-lang/crates.io-index#steamworks-sys@0.13.0".into();

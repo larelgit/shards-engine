@@ -5,7 +5,10 @@
 //!
 //! While a camera draws with DLSS it has Bevy's `Dlss` and what that needs (HDR, a depth and a motion vector
 //! prepass, a jittered projection, a mip bias, no MSAA), and neither the content's anti-aliasing pass nor its own
-//! ([`Upscaled`]); turning the setting off, or a picture too small for DLSS, gives the camera back what it had.
+//! ([`Upscaled`], decided before the content's picture: the pass steps aside in the frame DLSS starts and is back in
+//! the frame it stops); turning the setting off, or a picture too small for DLSS, gives the camera back what it had.
+//! What DLSS and the content's picture both change (HDR for a bloom, MSAA off for SSAO) goes back to what the camera
+//! had whichever of the two lets go first.
 //! The view model's camera (`shards_action`) is another camera: the arms are drawn over the upscaled world at the
 //! picture's own resolution, with their own MSAA.
 //!
@@ -34,7 +37,7 @@ use bevy::render::view::Msaa;
 use bevy::transform::TransformSystems;
 use shards_settings::{DlssMode, GraphicsSettings};
 
-use super::picture::Upscaled;
+use super::picture::{PictureSet, Upscaled};
 use super::{FirstPersonCamera, ThirdPersonCamera};
 
 // NVIDIA's library reads the registry, and `dlss_wgpu` does not name the system library that has it: a program with
@@ -105,12 +108,46 @@ fn component(mode: DlssMode) -> DlssCamera {
 /// What a camera has of what DLSS needs.
 type Needs = (Has<Hdr>, Has<DepthPrepass>, Has<MotionVectorPrepass>, Has<TemporalJitter>, Option<&'static MipBias>, Option<&'static Msaa>);
 
+/// The cameras DLSS draws: every 3D camera with a [`ThirdPersonCamera`] or a [`FirstPersonCamera`].
+type Drawn = (With<Camera3d>, Or<(With<ThirdPersonCamera>, With<FirstPersonCamera>)>);
+
 type Cameras<'w, 's> = Query<
     'w,
     's,
-    (Entity, &'static Camera, &'static Projection, Has<DlssCamera>, Option<&'static DlssSet>, Has<DlssLeft>, Has<Bloom>, Needs),
-    (With<Camera3d>, Or<(With<ThirdPersonCamera>, With<FirstPersonCamera>)>),
+    (Entity, &'static Camera, &'static Projection, Has<DlssCamera>, Option<&'static DlssSet>, Has<DlssLeft>, Has<Bloom>, Option<&'static PictureSet>, Needs),
+    Drawn,
 >;
+
+/// The mode `graphics.dlss` asks the cameras to draw with: none with `off` or on a machine without DLSS.
+fn asked(settings: Option<&GraphicsSettings>, supported: bool) -> Option<DlssMode> {
+    let asked = settings.map_or(DlssMode::Off, |s| s.dlss_mode());
+    (supported && asked != DlssMode::Off).then_some(asked)
+}
+
+/// Whether DLSS draws a camera's picture: a perspective of at least [`SMALLEST_PICTURE`].
+fn fits(camera: &Camera, projection: &Projection) -> bool {
+    let size = camera.physical_viewport_size().unwrap_or_default();
+    matches!(projection, Projection::Perspective(_)) && size.x >= SMALLEST_PICTURE.x && size.y >= SMALLEST_PICTURE.y
+}
+
+/// `Update`, before the content's picture: [`Upscaled`] on the cameras DLSS draws this frame and off the others, so
+/// that the anti-aliasing pass steps aside in the frame DLSS starts and is back in the frame it stops.
+pub(super) fn mark_upscaled(
+    settings: Option<Res<GraphicsSettings>>,
+    supported: Option<Res<DlssSuperResolutionSupported>>,
+    cameras: Query<(Entity, &Camera, &Projection, Has<Upscaled>), Drawn>,
+    mut commands: Commands,
+) {
+    let mode = asked(settings.as_deref(), supported.is_some());
+    for (entity, camera, projection, upscaled) in &cameras {
+        let draws = mode.is_some() && fits(camera, projection);
+        if draws && !upscaled {
+            commands.entity(entity).insert(Upscaled);
+        } else if !draws && upscaled {
+            commands.entity(entity).remove::<Upscaled>();
+        }
+    }
+}
 
 /// `Update`, after the content's picture: `graphics.dlss` onto the cameras, and [`DlssState`].
 pub(super) fn apply_dlss(
@@ -121,17 +158,14 @@ pub(super) fn apply_dlss(
     mut commands: Commands,
 ) {
     let support = if supported.is_some() { DlssSupport::Supported } else { DlssSupport::Unsupported };
-    let asked = settings.map_or(DlssMode::Off, |s| s.dlss_mode());
-    let mode = (support == DlssSupport::Supported && asked != DlssMode::Off).then_some(asked);
-    let next = DlssState { support, mode: mode.map(DlssMode::name) };
-    if *state != next {
-        *state = next;
-    }
-    for (entity, camera, projection, has_dlss, set, left, bloom, (hdr, depth, motion, jitter, own_bias, msaa)) in &cameras {
+    let mode = asked(settings.as_deref(), supported.is_some());
+    let mut drawing = false;
+    for (entity, camera, projection, has_dlss, set, left, bloom, picture, (hdr, depth, motion, jitter, own_bias, msaa)) in &cameras {
         let size = camera.physical_viewport_size().unwrap_or_default();
-        let fits = matches!(projection, Projection::Perspective(_)) && size.x >= SMALLEST_PICTURE.x && size.y >= SMALLEST_PICTURE.y;
+        let here = mode.filter(|_| fits(camera, projection));
+        drawing |= here.is_some();
         let mut camera = commands.entity(entity);
-        match (mode.filter(|_| fits), set) {
+        match (here, set) {
             (Some(mode), None) => {
                 if left {
                     camera.remove::<DlssLeft>();
@@ -142,7 +176,6 @@ pub(super) fn apply_dlss(
                 camera.insert((
                     component(mode),
                     MipBias(mip_bias(mode)),
-                    Upscaled,
                     DlssSet {
                         mode,
                         // A camera DLSS left a frame ago is in HDR only until that frame's clean-up.
@@ -191,7 +224,7 @@ pub(super) fn apply_dlss(
                 camera.insert((component(mode), MipBias(mip_bias(mode)), set));
             }
             (None, Some(set)) => {
-                camera.remove::<(DlssCamera, Upscaled, DlssSet)>();
+                camera.remove::<(DlssCamera, DlssSet)>();
                 if set.depth_added {
                     camera.remove::<DepthPrepass>();
                 }
@@ -205,29 +238,46 @@ pub(super) fn apply_dlss(
                     Some(bias) => camera.insert(MipBias(bias)),
                     None => camera.remove::<MipBias>(),
                 };
-                match set.msaa {
-                    Some(Some(own)) => {
-                        camera.insert(own);
+                if let Some(own) = set.msaa {
+                    match picture.filter(|picture| picture.holds_msaa()) {
+                        // The content's SSAO, begun while DLSS held MSAA off, kept the `Off` it found: it holds MSAA
+                        // off still, and gives the camera's own back when it ends.
+                        Some(picture) => {
+                            let mut picture = picture.clone();
+                            picture.hold_msaa(own);
+                            camera.insert(picture);
+                        }
+                        None => match own {
+                            Some(own) => {
+                                camera.insert(own);
+                            }
+                            None => {
+                                camera.remove::<Msaa>();
+                            }
+                        },
                     }
-                    Some(None) => {
-                        camera.remove::<Msaa>();
-                    }
-                    None => {}
                 }
-                if set.hdr_added {
+                // The render world lets go of a camera's DLSS only while the camera draws in HDR: the HDR goes a frame
+                // later, the one DLSS gave and one another module took away this frame (a bloom that ended with it).
+                if !hdr {
+                    camera.insert(Hdr);
+                }
+                if set.hdr_added || !hdr {
                     camera.insert(DlssLeft);
                 }
             }
             (None, None) => {
-                if left {
-                    // A bloom that came meanwhile needs the HDR now.
-                    if !bloom {
-                        camera.remove::<Hdr>();
-                    }
-                    camera.remove::<DlssLeft>();
+                // A bloom that came meanwhile draws in the HDR DLSS gave: it goes when the bloom does.
+                if left && !bloom {
+                    camera.remove::<(Hdr, DlssLeft)>();
                 }
             }
         }
+    }
+    // What is in force: a mode only while a camera draws with it (not in a picture too small, nor with no 3D camera).
+    let next = DlssState { support, mode: mode.filter(|_| drawing).map(DlssMode::name) };
+    if *state != next {
+        *state = next;
     }
 }
 
@@ -254,7 +304,8 @@ fn forget_stale_frames(mut cameras: Query<(&Camera, &GlobalTransform, &mut DlssC
 }
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(Update, apply_dlss.after(super::picture::apply_picture))
+    use super::picture::apply_picture;
+    app.add_systems(Update, (mark_upscaled.before(apply_picture), apply_dlss.after(apply_picture)))
         .add_systems(PostUpdate, forget_stale_frames.after(TransformSystems::Propagate))
         .add_plugins(fix::DlssViewSizes);
 }
@@ -332,7 +383,7 @@ mod fix {
 mod tests {
     use super::*;
     use crate::camera::picture::apply_picture;
-    use crate::camera::{AntiAliasing, CameraTuning, PictureTuning};
+    use crate::camera::{AntiAliasing, BloomTuning, CameraTuning, PictureTuning, SsaoTuning};
     use bevy::anti_alias::smaa::Smaa;
     use bevy::camera::{ComputedCameraValues, RenderTargetInfo};
 
@@ -343,7 +394,7 @@ mod tests {
             .init_resource::<DlssState>()
             .insert_resource(GraphicsSettings::default())
             .insert_resource(DlssSuperResolutionSupported)
-            .add_systems(Update, (apply_picture, apply_dlss).chain())
+            .add_systems(Update, (mark_upscaled, apply_picture, apply_dlss).chain())
             .add_systems(PostUpdate, forget_stale_frames);
         let camera = app.world_mut().spawn((Camera3d::default(), ThirdPersonCamera::default(), GlobalTransform::default())).id();
         resize(&mut app, camera, size);
@@ -359,6 +410,11 @@ mod tests {
 
     fn set(app: &mut App, mode: &str) {
         app.world_mut().resource_mut::<GraphicsSettings>().dlss = mode.into();
+        app.update();
+    }
+
+    fn picture(app: &mut App, picture: PictureTuning) {
+        app.world_mut().resource_mut::<CameraTuning>().picture = picture;
         app.update();
     }
 
@@ -418,15 +474,51 @@ mod tests {
     #[test]
     fn dlss_takes_the_place_of_the_contents_anti_aliasing_pass_and_gives_it_back() {
         let (mut app, camera) = game(HD);
-        app.world_mut().resource_mut::<CameraTuning>().picture = PictureTuning { anti_aliasing: Some(AntiAliasing::Smaa), ..default() };
-        app.update();
+        picture(&mut app, PictureTuning { anti_aliasing: Some(AntiAliasing::Smaa), ..default() });
         assert!(app.world().get::<Smaa>(camera).is_some());
         set(&mut app, "dlaa");
+        assert!(mode(&app, camera).is_some() && app.world().get::<Smaa>(camera).is_none(), "one anti-aliasing at a time, from the frame DLSS starts");
+        set(&mut app, "off");
+        assert!(mode(&app, camera).is_none() && app.world().get::<Smaa>(camera).is_some(), "the content's pass again in the frame it stops");
+    }
+
+    #[test]
+    fn a_bloom_and_dlss_that_end_together_leave_the_hdr_a_frame_for_the_render_world() {
+        let (mut app, camera) = game(HD);
+        picture(&mut app, PictureTuning { bloom: Some(BloomTuning::default()), ..default() });
+        set(&mut app, "quality");
+        assert!(!app.world().get::<DlssSet>(camera).unwrap().hdr_added, "the bloom's HDR");
+        app.world_mut().resource_mut::<CameraTuning>().picture = PictureTuning::default();
+        set(&mut app, "off");
+        let world = app.world();
+        assert!(world.get::<Hdr>(camera).is_some() && world.get::<DlssLeft>(camera).is_some(), "Bevy cleans a camera's DLSS out of the render world only while it draws in HDR");
         app.update();
-        assert!(app.world().get::<Smaa>(camera).is_none(), "one anti-aliasing at a time");
+        assert!(app.world().get::<Hdr>(camera).is_none() && app.world().get::<DlssLeft>(camera).is_none(), "and then the HDR neither needs goes");
+    }
+
+    #[test]
+    fn the_hdr_dlss_gave_stays_while_a_bloom_draws_in_it_and_goes_with_the_bloom() {
+        let (mut app, camera) = game(HD);
+        set(&mut app, "quality");
+        picture(&mut app, PictureTuning { bloom: Some(BloomTuning::default()), ..default() });
         set(&mut app, "off");
         app.update();
-        assert!(app.world().get::<Smaa>(camera).is_some(), "the content's pass again");
+        app.update();
+        assert!(app.world().get::<Hdr>(camera).is_some(), "the bloom draws in it");
+        picture(&mut app, PictureTuning::default());
+        assert!(app.world().get::<Hdr>(camera).is_none() && app.world().get::<DlssLeft>(camera).is_none(), "no HDR the camera did not have");
+    }
+
+    #[test]
+    fn an_ssao_begun_under_dlss_gives_the_camera_its_own_msaa_back() {
+        let (mut app, camera) = game(HD);
+        app.world_mut().entity_mut(camera).insert(Msaa::Sample4);
+        set(&mut app, "dlaa");
+        picture(&mut app, PictureTuning { ssao: Some(SsaoTuning::default()), ..default() });
+        set(&mut app, "off");
+        assert_eq!(app.world().get::<Msaa>(camera), Some(&Msaa::Off), "the SSAO still needs it off");
+        picture(&mut app, PictureTuning::default());
+        assert_eq!(app.world().get::<Msaa>(camera), Some(&Msaa::Sample4), "and gives back the camera's own, which DLSS had kept");
     }
 
     #[test]
@@ -447,9 +539,11 @@ mod tests {
         resize(&mut app, camera, UVec2::new(200, 40));
         app.update();
         assert!(mode(&app, camera).is_none(), "NVIDIA refuses a picture this small, and Bevy would stop the game on it");
+        assert_eq!(app.world().resource::<DlssState>().mode, None, "and nothing draws with the mode");
         resize(&mut app, camera, HD);
         app.update();
         assert_eq!(mode(&app, camera), Some(DlssPerfQualityMode::UltraPerformance));
+        assert_eq!(app.world().resource::<DlssState>().mode, Some("ultra_performance"));
     }
 
     #[test]

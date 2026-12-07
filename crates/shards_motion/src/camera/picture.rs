@@ -226,6 +226,8 @@ impl PictureTuning {
 pub(super) use render::apply_picture;
 #[cfg(feature = "render")]
 pub use render::Upscaled;
+#[cfg(feature = "dlss")]
+pub(super) use render::PictureSet;
 
 #[cfg(feature = "render")]
 mod render {
@@ -304,6 +306,22 @@ mod render {
         ssao: Option<SsaoOwn>,
         /// The camera's own FXAA and SMAA (or none) while the content's anti-aliasing is in force.
         anti_aliasing: Option<(Option<Fxaa>, Option<Smaa>)>,
+    }
+
+    #[cfg(feature = "dlss")]
+    impl PictureSet {
+        /// Whether the content's SSAO holds the camera's MSAA off.
+        pub(in crate::camera) fn holds_msaa(&self) -> bool {
+            self.ssao.is_some()
+        }
+
+        /// The camera's own MSAA, which the content's SSAO gives back when it ends: a module that held MSAA off when
+        /// the SSAO began (DLSS) hands over what it kept, since the SSAO kept only the `Off` it found.
+        pub(in crate::camera) fn hold_msaa(&mut self, own: Option<Msaa>) {
+            if let Some(ssao) = &mut self.ssao {
+                ssao.msaa = own;
+            }
+        }
     }
 
     /// A camera whose picture something else anti-aliases as it draws (DLSS: the `dlss` module puts this on and
