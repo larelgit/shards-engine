@@ -75,6 +75,58 @@ impl ShadowQuality {
     }
 }
 
+/// NVIDIA DLSS on the 3D picture, from `GraphicsSettings::dlss`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DlssMode {
+    #[default]
+    Off,
+    /// Anti-aliasing alone: the world is drawn at the picture's own resolution.
+    Dlaa,
+    /// The world is drawn at two thirds of the picture's width and height, and upscaled.
+    Quality,
+    /// At 58%.
+    Balanced,
+    /// At half.
+    Performance,
+    /// At a third.
+    UltraPerformance,
+}
+
+impl DlssMode {
+    /// The values `GraphicsSettings::dlss` takes.
+    pub const NAMES: [&'static str; 6] = ["off", "dlaa", "quality", "balanced", "performance", "ultra_performance"];
+
+    /// Reads one of [`Self::NAMES`] (any case).
+    pub fn parse(text: &str) -> Option<DlssMode> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(DlssMode::Off),
+            "dlaa" => Some(DlssMode::Dlaa),
+            "quality" => Some(DlssMode::Quality),
+            "balanced" => Some(DlssMode::Balanced),
+            "performance" => Some(DlssMode::Performance),
+            "ultra_performance" => Some(DlssMode::UltraPerformance),
+            _ => None,
+        }
+    }
+
+    /// How the mode is written in the file.
+    pub fn name(self) -> &'static str {
+        Self::NAMES[self as usize]
+    }
+
+    /// The share of the picture's width and height the world is drawn at (NVIDIA's ratios; the driver has the last
+    /// word on the exact pixels).
+    pub fn drawn_share(self) -> f32 {
+        match self {
+            DlssMode::Off | DlssMode::Dlaa => 1.0,
+            DlssMode::Quality => 2.0 / 3.0,
+            DlssMode::Balanced => 0.58,
+            DlssMode::Performance => 0.5,
+            DlssMode::UltraPerformance => 1.0 / 3.0,
+        }
+    }
+}
+
 /// The most lights from content that may cast shadows at once ([`GraphicsSettings::shadow_lights`]).
 pub const MAX_SHADOW_LIGHTS: u32 = 64;
 
@@ -123,6 +175,12 @@ pub struct GraphicsSettings {
     /// UI and the HUD stay at the window's own resolution. The `shards` crate applies it
     /// ([`GraphicsSettings::scale`]).
     pub render_scale: f64,
+    /// NVIDIA DLSS on the 3D picture: `off` (the default), `dlaa` (anti-aliasing at the picture's own resolution), or
+    /// `quality`, `balanced`, `performance`, `ultra_performance` (the world is drawn smaller and upscaled to the
+    /// picture). Only in a game built with the engine's `dlss` feature, on an NVIDIA RTX card: anywhere else the value
+    /// is kept and does nothing. While it is in force it takes the place of the picture's anti-aliasing pass, and
+    /// `render_scale` is not read. The `shards_motion` crate applies it ([`GraphicsSettings::dlss_mode`]).
+    pub dlss: String,
     /// `off`, `low`, `medium` or `high`. The game's lights read it ([`GraphicsSettings::shadow_quality`]).
     pub shadows: String,
     /// How many lights from content (the `light` kind) cast shadows at once, the ones nearest the camera first (0 to 64,
@@ -152,6 +210,7 @@ impl Default for GraphicsSettings {
             fps_limit: 0,
             resolution: "auto".into(),
             render_scale: 1.0,
+            dlss: "off".into(),
             shadows: "high".into(),
             shadow_lights: 4,
             shadow_views: 0,
@@ -173,6 +232,11 @@ impl GraphicsSettings {
     /// `render_scale` within 0.5 to 2 (a NaN or a hand-edited 40 does no harm).
     pub fn scale(&self) -> f32 {
         if self.render_scale.is_finite() { self.render_scale.clamp(0.5, 2.0) as f32 } else { 1.0 }
+    }
+
+    /// `dlss`, off when the file says something else.
+    pub fn dlss_mode(&self) -> DlssMode {
+        DlssMode::parse(&self.dlss).unwrap_or_default()
     }
 
     /// `fps_limit` as frames a second, within 20 to 1000; 0 is no limit (a hand-edited 5 is 20).
@@ -235,6 +299,9 @@ impl GraphicsSettings {
         }
         if ShadowQuality::parse(&self.shadows).is_none() {
             return Err(format!("graphics.shadows `{}` is not one of {}", self.shadows, ShadowQuality::NAMES.join(", ")));
+        }
+        if DlssMode::parse(&self.dlss).is_none() {
+            return Err(format!("graphics.dlss `{}` is not one of {}", self.dlss, DlssMode::NAMES.join(", ")));
         }
         Ok(())
     }

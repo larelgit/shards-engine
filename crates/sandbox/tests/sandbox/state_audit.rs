@@ -22,12 +22,17 @@ use shards::serde_json::json;
 
 use crate::common::*;
 
+/// Entries of [`OUTSIDE`] whose resources only a build with a feature has, and whether this build has it: in a
+/// build without, such an entry matches nothing and is not stale.
+const WITH_A_FEATURE: &[(&str, bool)] = &[("bevy_anti_alias::", cfg!(feature = "dlss"))];
+
 /// Resources outside the simulation, by the start of their type name, and why. A generic type
 /// is named up to its `<`.
 const OUTSIDE: &[(&str, &str)] = &[
     // Bevy
     ("bevy_a11y::", "accessibility of the window"),
     ("bevy_animation::", "animation graphs of drawn models: the picture"),
+    ("bevy_anti_alias::", "NVIDIA DLSS as Bevy keeps it (the `dlss` feature): the game's id for it, whether this machine has it"),
     ("bevy_app::main_schedule::", "the order of Bevy's schedules, fixed at build time"),
     ("bevy_asset::", "assets and their server: files the world is built around, which snapshots check by hash"),
     ("bevy_camera::", "cameras and what they see: the picture"),
@@ -69,6 +74,7 @@ const OUTSIDE: &[(&str, &str)] = &[
     ("ai_core::describe::AiDescribers", "the registry of component describers, filled at build time"),
     ("ai_core::describe::AiObserveLines", "the registry of extra observe lines, filled at build time"),
     ("ai_core::describe::AiObserveSections", "the registry of observe sections, filled at build time"),
+    ("ai_core::display::DlssState", "whether NVIDIA DLSS draws the 3D picture, and in which mode: the picture"),
     ("ai_core::dev::DevKeyboard", "whether the window's developer keys are on"),
     ("ai_core::dev::DevMenu", "the developer menu's entries, registered at build time"),
     ("ai_core::invariants::RuleQueries", "a cache of the invariant rules' query states, rebuilt on demand"),
@@ -334,8 +340,12 @@ fn every_resource_is_saved_or_said_to_be_outside_the_simulation() {
         seen.extend(names);
     }
     // The list names what is there: an entry nothing matches any more goes.
-    let stale: Vec<&str> =
-        OUTSIDE.iter().map(|(pattern, _)| *pattern).filter(|pattern| !seen.iter().any(|name| name.starts_with(pattern))).collect();
+    let built = |pattern: &str| WITH_A_FEATURE.iter().all(|(of, built)| *of != pattern || *built);
+    let stale: Vec<&str> = OUTSIDE
+        .iter()
+        .map(|(pattern, _)| *pattern)
+        .filter(|pattern| built(pattern) && !seen.iter().any(|name| name.starts_with(pattern)))
+        .collect();
     assert!(stale.is_empty(), "OUTSIDE names resources the sandbox no longer has: {stale:?}");
     seen_components.extend(audit_components("the yard's ring fight", ring_fight().world()));
     let stale: Vec<&str> = COMPONENTS_OUTSIDE

@@ -35,6 +35,9 @@ wayland = ["shards/wayland"]
 dynamic = ["shards/dynamic"]
 # Tracy profiler zones for every system (`cargo run --release --features trace_tracy`).
 trace_tracy = ["shards/trace_tracy"]
+# NVIDIA DLSS (the player's `graphics.dlss`): needs NVIDIA's DLSS SDK, the Vulkan headers and libclang to build
+# (the engine's docs/manual.md, "NVIDIA DLSS"). For players: `shards package --features dlss`.
+dlss = ["render", "shards/dlss"]
 # The build for players (`shards package`): window, sound and gamepads, no `shards` server, no
 # hot reload, no developer keys; on Windows no console window either.
 dist = ["render", "audio", "gamepad", "shards/dist"]

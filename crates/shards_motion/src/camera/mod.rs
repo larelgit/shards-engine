@@ -22,6 +22,8 @@
 //! commands.trigger(AddTrauma(0.4));
 //! ```
 
+#[cfg(feature = "dlss")]
+pub mod dlss;
 pub mod first_person;
 pub mod grading;
 pub mod lock;
@@ -228,6 +230,8 @@ pub(crate) fn plugin(app: &mut App) {
         .init_resource::<CameraOffsets>()
         .init_resource::<CameraShake>()
         .init_resource::<first_person::CameraModeOverride>()
+        // What the build and the machine have of DLSS (`camera::dlss` keeps it; a build without the feature has none).
+        .init_resource::<ai_core::display::DlssState>()
         .add_observer(|trigger: On<AddTrauma>, settings: Res<CameraSettings>, mut shake: ResMut<CameraShake>| {
             if settings.shake {
                 shake.add_trauma(trigger.event().0 * settings.shake_intensity.clamp(0.0, 1.0));

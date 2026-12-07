@@ -29,6 +29,40 @@ pub struct SceneImage {
     pub scale: f32,
 }
 
+/// Whether the 3D picture can be drawn with NVIDIA DLSS (the player's `graphics.dlss`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DlssSupport {
+    /// The game was built without the engine's `dlss` feature: the setting is kept and does nothing.
+    #[default]
+    NotBuilt,
+    /// Built with it, but not here: no NVIDIA RTX card or too old a driver, a renderer that is not Vulkan, the
+    /// DLSS library (`nvngx_dlss.dll`) not beside the program, or a game that draws nothing.
+    Unsupported,
+    /// DLSS is there: the cameras draw with it while the setting names a mode.
+    Supported,
+}
+
+impl DlssSupport {
+    /// As `ai/status` writes it.
+    pub fn name(self) -> &'static str {
+        match self {
+            DlssSupport::NotBuilt => "not_built",
+            DlssSupport::Unsupported => "unsupported",
+            DlssSupport::Supported => "supported",
+        }
+    }
+}
+
+/// NVIDIA DLSS on the 3D picture, as the `shards_motion` crate keeps it (its camera's `dlss` module): whether it can
+/// be used here, and the mode the 3D cameras draw with now.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DlssState {
+    pub support: DlssSupport,
+    /// The mode in force, as the setting names it (`dlaa`, `quality`, ...); `None` while the cameras draw without
+    /// DLSS: the setting is `off`, or DLSS is not there. While it is `Some`, `graphics.render_scale` is not read.
+    pub mode: Option<&'static str>,
+}
+
 /// Whether the engine's default font (`shards_ui::DEFAULT_FONT`, Fira Sans), which draws every
 /// text that names no font, has a letter for `c`: printable ASCII, Latin-1 and Latin Extended-A,
 /// Greek, Cyrillic, the common dashes, quotes and bullets, `№` and the four arrows. Text drawn
@@ -66,8 +100,9 @@ pub fn picture_size(world: &World) -> Option<UVec2> {
 
 /// `display` in `ai/status`: how the game shows itself (`window`, `offscreen` or `headless`), the
 /// picture's size in pixels, the size the 3D world is drawn at (`scene`: `{"size": [w, h],
-/// "scale": s}`, the picture's own at scale 1) and the GPU that draws it. `shot` works in a window
-/// and offscreen.
+/// "scale": s}`, the picture's own at scale 1), NVIDIA DLSS (`dlss`: `{"support": "not_built" | "unsupported" |
+/// "supported", "mode": the mode in force or null}`, [`DlssState`]) and the GPU that draws it. `shot` works in a
+/// window and offscreen.
 pub fn status(world: &World) -> serde_json::Value {
     let window = world.try_query_filtered::<&Window, With<PrimaryWindow>>().is_some_and(|mut q| q.iter(world).next().is_some());
     let size = picture_size(world);
@@ -80,7 +115,9 @@ pub fn status(world: &World) -> serde_json::Value {
         Some(scene) => serde_json::json!({"size": [scene.size.x, scene.size.y], "scale": scene.scale}),
         None => serde_json::json!({"size": [picture.x, picture.y], "scale": 1.0}),
     });
-    serde_json::json!({"mode": mode, "size": size.map(|s| [s.x, s.y]), "scene": scene, "gpu": crate::crash::gpu(world)})
+    let dlss = world.get_resource::<DlssState>().copied().unwrap_or_default();
+    let dlss = serde_json::json!({"support": dlss.support.name(), "mode": dlss.mode});
+    serde_json::json!({"mode": mode, "size": size.map(|s| [s.x, s.y]), "scene": scene, "dlss": dlss, "gpu": crate::crash::gpu(world)})
 }
 
 #[cfg(test)]

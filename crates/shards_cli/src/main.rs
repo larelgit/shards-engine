@@ -349,7 +349,8 @@ enum Cmd {
     /// Build the game for players and check the build. Profile `dist` (else `release`), the
     /// game's feature `dist` when it has one (no `shards` server, no developer keys), on Windows
     /// the C runtime linked in and `assets/icon.png` as the program's icon. The program and
-    /// `assets/` go to `dist/<name>-<version>-<os>-<arch>/` beside the game's Cargo.toml. Then a
+    /// `assets/` go to `dist/<name>-<version>-<os>-<arch>/` beside the game's Cargo.toml, with the
+    /// libraries it needs beside it (Steam's; NVIDIA's for `--features dlss`). Then a
     /// copy of that folder, started with a bare environment, must pass `--check-content` and
     /// `--smoke`, import only system DLLs (Windows) and write nothing into its own folder. Needs no
     /// running game. Exit 0, 1 (a check failed), 2 (the build failed).
@@ -366,6 +367,9 @@ enum Cmd {
         /// Cargo profile. Default: `dist` when the workspace defines it, else `release`.
         #[arg(long)]
         profile: Option<String>,
+        /// More of the game's features for this build, comma separated (`--features dlss`).
+        #[arg(long, value_name = "LIST", value_delimiter = ',')]
+        features: Vec<String>,
         /// Where the package's folder goes. Default: `dist/` beside the game's Cargo.toml.
         #[arg(long, value_name = "DIR")]
         out: Option<std::path::PathBuf>,
@@ -587,11 +591,12 @@ fn main() -> ExitCode {
             scenario::soak(&cli, &plan, cli.json)
         }
         // A build, not a game: nothing to connect to.
-        (Cmd::Package { manifest_path, package, bin, profile, out, smoke_ticks, no_check }, _) => package::run(&package::Options {
+        (Cmd::Package { manifest_path, package, bin, profile, features, out, smoke_ticks, no_check }, _) => package::run(&package::Options {
             manifest_path: manifest_path.clone(),
             package: package.clone(),
             bin: bin.clone(),
             profile: profile.clone(),
+            features: features.clone(),
             out: out.clone(),
             smoke: *smoke_ticks,
             check: !no_check,

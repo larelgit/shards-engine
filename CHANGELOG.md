@@ -66,6 +66,42 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- NVIDIA DLSS on the 3D picture: the player's setting `graphics.dlss` (`off`, the default, `dlaa`, `quality`,
+  `balanced`, `performance`, `ultra_performance`; `GraphicsSettings::dlss_mode()`, `shards_settings::DlssMode`) and
+  the feature `dlss` of `shards` (and of `shards_motion`, `sandbox` and the template), which is Bevy's `dlss`
+  (`dlss_wgpu`). The feature is never in a default build: it needs NVIDIA's DLSS SDK, the Vulkan headers and libclang
+  to build (`DLSS_SDK`, `VULKAN_SDK`, `LIBCLANG_PATH`; the manual's "NVIDIA DLSS" in "Settings (E8.6)"), and CI builds
+  without it. In a build with it, on a machine that has DLSS (an NVIDIA RTX card, Vulkan, `nvngx_dlss.dll` beside the
+  program), every 3D camera with a `ThirdPersonCamera` or a `FirstPersonCamera` draws with the mode the setting names
+  (`shards_motion::camera::dlss`): it gets Bevy's `Dlss` and what that needs (HDR, depth and motion vector prepasses,
+  a jittered projection, a mip bias, MSAA off), the content's anti-aliasing pass and the camera's own FXAA or SMAA
+  step aside from the frame it starts to the frame it stops (`camera::picture::Upscaled`), `graphics.render_scale` is
+  not read, and `off` gives the camera back all it had, whichever of DLSS and the content's picture lets go first of
+  the HDR and the MSAA both change. A picture under 256×144 pixels draws without; DLSS forgets its frames on a camera cut and on the first
+  frames of a mode or a size. Bevy 0.20's upscaling modes light the scene wrongly (its clustered lights and SSAO
+  measure the screen by the whole picture while the world is drawn into a corner of it, bevyengine/bevy#26668): three
+  render-world systems (`camera::dlss::fix`) give those the size the view is drawn at, and the modes then differ from
+  the picture without DLSS only as `dlaa` does (measured in a game: 0.6 % of 16-pixel blocks moved in `quality` and
+  `performance`, against 4.7 % and 13.9 % uncorrected). `ai/status` → `display.dlss` (`{"support": "not_built" |
+  "unsupported" | "supported", "mode"}`, `ai_core::display::DlssState`) says what is there and what is in force
+  (`mode` only while a camera draws with it). A build with the feature draws on Vulkan wherever Vulkan starts: a
+  machine whose Vulkan finds no card does not start, where a build without would draw with DX12.
+  `EngineConfig::dlss_project` is the game's id for NVIDIA (a UUID as text; without it one is made from the title).
+  A build with the feature starts `--headless` as any other (Bevy's DLSS plugin, which stops a game without a
+  renderer, is left out there). `shards package --features LIST` builds the package with more of the game's features,
+  and a game built with DLSS gets NVIDIA's library for players beside its program (`nvngx_dlss.dll`,
+  `libnvidia-ngx-dlss.so.<version>`, the newest by its numbers, from the SDK the build linked). On Windows such a game is built without
+  `--target`, so that `+crt-static` reaches build scripts too: `dlss_wgpu`'s takes the one of NVIDIA's two libraries
+  that is for the C runtime it was itself built with, and with `--target` the program did not link (`unresolved
+  external symbol __imp_isalpha`; `CARGO_BUILD_TARGET` is left out of that build, and a `build.target` in the game's
+  `.cargo/config.toml`, which cargo cannot unname, is what a failed build then names). Presentation only: nothing is in a snapshot or a replay. **Breaking:** an `EngineConfig` written without `..default()` needs the new `dlss_project`, a
+  `GraphicsSettings` the new `dlss`; `display` in `ai/status` has the new key `dlss`. `Cargo.lock` gains the crates
+  of Bevy's optional `dlss` (`dlss_wgpu`, `bindgen` and theirs: built only with the feature) and keeps `prettyplease`
+  at 0.2.37 for `bindgen`. Tests: `camera::dlss` (+10, with the feature), `camera::picture` (+1: an upscaled camera
+  has no anti-aliasing pass and gets back the one it would have), `plugins` (+1, with the feature: the game's id),
+  `shards_cli::package` (+3: more features, NVIDIA's library from the SDK the build linked, a game with DLSS built
+  without a target on Windows), the headless `display`
+  of `crates/shards/tests/engine.rs`.
 - Shadow maps of what changes slowly can wait for their turn (`shards_light::shadow_cache`, the `render` feature; off
   unless a game calls `ShadowCache::set_hold(frames, step)`; the manual's "Shadow maps kept between frames"). A view's
   stamp changes however little a body in it moves, so one idle animated body under a lamp had that lamp's map drawn

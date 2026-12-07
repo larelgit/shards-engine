@@ -105,6 +105,10 @@ pub struct EngineConfig {
     /// waiting, and the picture is one more frame behind the mouse. Without vsync, where the render thread and not the
     /// GPU sets the frame rate, 2 measured the same frame rate and frame time as 1. Read when the window is made.
     pub frame_queue: u32,
+    /// The game's own id for NVIDIA DLSS (the engine's `dlss` feature; read by nothing else): a UUID as text,
+    /// `"5c1a9e0f-3b7d-4a52-8e61-0d2f7c94b3a8"`, made once for the game and never changed (NVIDIA's drivers know a
+    /// game by it). `None` makes one from the [`title`](Self::title), which changes with it.
+    pub dlss_project: Option<String>,
     /// Where `EngineState::Loading` goes once everything is loaded: `InGame`, or `MainMenu` for a
     /// game with a main menu. Whether a run shows that menu is [`menu`](Self::menu)'s to say
     /// ([`start_state`](Self::start_state)).
@@ -338,6 +342,7 @@ impl Default for EngineConfig {
             window: (1280, 720),
             pipelined_rendering: false,
             frame_queue: 1,
+            dlss_project: None,
             after_loading: EngineState::InGame,
             menu: MenuLaunch::Auto,
             loading_image: None,
