@@ -7,8 +7,8 @@
 //!
 //! - the main world gives every shadow view a **stamp** each frame ([`stamp_shadow_views`]): a hash of where the light
 //!   stands and of every mesh Bevy found in the view (which entity, where, which mesh and which version of it, the
-//!   pose of a skinned mesh's joints, a morphed mesh's weights). The same stamp two frames running means the same
-//!   picture;
+//!   pose of a skinned mesh's joints and the bind poses it is bound by, a morphed mesh's weights). The same stamp
+//!   two frames running means the same picture;
 //! - the render world keeps, per view, the stamp its map was last drawn with ([`keep_unchanged_shadow_maps`]). A view
 //!   whose stamp is that one, whose map is the same layer of the same texture as the frame before, and which is not
 //!   due for its refresh runs an empty schedule in place of `Core3d`: nothing clears the map, nothing draws into it,
@@ -23,7 +23,8 @@
 //!   further, came, left or changed its shape, or whose light moved, is drawn at once, as ever, and so is the
 //!   change after it: a map waits only when its last draw was for a move alone. How far a mesh moved is measured,
 //!   not assumed: by its bounds, and a skinned mesh's by how far from each joint the vertices that follow it are
-//!   (`Casters::reaches`); a mesh that cannot be measured is one that moved too far.
+//!   (`Casters::reaches`); a mesh that cannot be measured (no bounds, a skin without those boxes, morph weights)
+//!   is one that moved too far.
 //!
 //! What a stamp cannot see is what only the GPU side knows: a material that changes what its mesh's shadow looks like
 //! without the mesh moving (an alpha mask whose texture arrived late or was changed, a vertex shader that moves with
@@ -242,11 +243,13 @@ struct ViewStamp {
     step: f32,
 }
 
-/// A number for each mesh asset that changes when the asset does (added, loaded, modified).
+/// A number for each mesh asset that changes when the asset does (added, loaded, modified), and the same for the bind
+/// poses of the skins.
 #[derive(Resource, Default)]
 struct MeshVersions {
     next: u64,
     of: HashMap<AssetId<Mesh>, u64>,
+    bind_poses: HashMap<AssetId<SkinnedMeshInverseBindposes>, u64>,
 }
 
 /// What changed the stamps, view by view, since the tool last asked (while its `why` is on).
@@ -320,7 +323,7 @@ pub(crate) fn plugin(app: &mut App) {
         .init_resource::<ShadowWhy>()
         .add_systems(
             PostUpdate,
-            (count_mesh_changes, stamp_shadow_views)
+            (count_mesh_changes, count_bind_pose_changes, stamp_shadow_views)
                 .chain()
                 .after(AssetEventSystems)
                 .after(SimulationLightSystems::CheckLightVisibility)
@@ -349,6 +352,29 @@ fn count_mesh_changes(mut events: MessageReader<AssetEvent<Mesh>>, mut versions:
             }
             AssetEvent::Removed { id } | AssetEvent::Unused { id } => {
                 versions.of.remove(&id);
+            }
+        }
+    }
+}
+
+/// [`count_mesh_changes`] for the bind poses of the skins: other poses under the same handle are another shadow, and
+/// other reaches ([`Casters::reaches`]). A world without that asset (nothing skinned is drawn in it) has no such
+/// messages.
+fn count_bind_pose_changes(
+    events: Option<Res<Messages<AssetEvent<SkinnedMeshInverseBindposes>>>>,
+    mut cursor: Local<bevy::ecs::message::MessageCursor<AssetEvent<SkinnedMeshInverseBindposes>>>,
+    mut versions: ResMut<MeshVersions>,
+) {
+    let Some(events) = events else { return };
+    for event in cursor.read(&events) {
+        match *event {
+            AssetEvent::Added { id } | AssetEvent::Modified { id } | AssetEvent::LoadedWithDependencies { id } => {
+                versions.next += 1;
+                let next = versions.next;
+                versions.bind_poses.insert(id, next);
+            }
+            AssetEvent::Removed { id } | AssetEvent::Unused { id } => {
+                versions.bind_poses.remove(&id);
             }
         }
     }
@@ -399,8 +425,8 @@ struct Was {
     joints: Vec<Affine3A>,
     /// How far each of those joints reaches ([`Casters::reaches`]), one for one; empty while that cannot be told.
     reach: Vec<f32>,
-    /// The bind poses the reach was measured with.
-    bind_poses: Option<AssetId<SkinnedMeshInverseBindposes>>,
+    /// The bind poses the reach was measured with, and their version.
+    bind_poses: Option<(AssetId<SkinnedMeshInverseBindposes>, u64)>,
 }
 
 /// How far each mesh in the shadow views moved since the frame before, worked out for a mesh once a frame. Kept only
@@ -462,6 +488,9 @@ impl Casters<'_, '_> {
                         place(&mut pose, at);
                     }
                 }
+                let (bound, version) = self.bound(skin);
+                bound.hash(&mut pose);
+                pose.write_u64(version);
                 pose.finish()
             });
             hasher.write_u64(pose);
@@ -476,7 +505,7 @@ impl Casters<'_, '_> {
         }
         let mut shape = FixedHasher.build_hasher();
         self.shape(&mut shape, mesh, morph, range, eyes);
-        let step = self.step(entity, stamp, shape.finish(), at, mesh, skin, bounds, travel);
+        let step = self.step(entity, stamp, shape.finish(), at, mesh, skin, morph.is_some(), bounds, travel);
         travel.now.insert(entity, step);
         Some((stamp, step))
     }
@@ -499,6 +528,12 @@ impl Casters<'_, '_> {
         if range.is_some_and(fades) {
             hasher.write_u64(eyes);
         }
+    }
+
+    /// The bind poses a skin is bound by, and their version ([`MeshVersions`]).
+    fn bound(&self, skin: &SkinnedMesh) -> (AssetId<SkinnedMeshInverseBindposes>, u64) {
+        let id = skin.inverse_bindposes.id();
+        (id, self.versions.bind_poses.get(&id).copied().unwrap_or(0))
     }
 
     /// How far from each joint of a skinned mesh, in the joint's own units, a vertex the joint moves can be: the far
@@ -544,8 +579,9 @@ impl Casters<'_, '_> {
     /// How far the mesh moved since the frame before: 0 when its stamp is the same; the furthest any point of it can
     /// have gone when only its place (or its joints' places) changed, by its bounds (or, a skinned mesh, by how far
     /// each joint reaches: [`Casters::reaches`]); infinite when it was not in a shadow view the frame before, when
-    /// its shape changed, or when it has no bounds (a skinned mesh: no reaches) to go by. Remembers the mesh as it is
-    /// now for the next frame.
+    /// its shape changed, when it has no bounds (a skinned mesh: no reaches) to go by, or when it is `morphed` (has
+    /// morph weights: its bounds and its joints' boxes are of its vertices before the morph moved them). Remembers
+    /// the mesh as it is now for the next frame.
     #[allow(clippy::too_many_arguments, reason = "one mesh's row, as `stamp` read it")]
     fn step(
         &self,
@@ -555,6 +591,7 @@ impl Casters<'_, '_> {
         at: &GlobalTransform,
         mesh: &Mesh3d,
         skin: Option<&SkinnedMesh>,
+        morphed: bool,
         bounds: Option<&Aabb>,
         travel: &mut Travel,
     ) -> f32 {
@@ -568,7 +605,7 @@ impl Casters<'_, '_> {
         if let Some(skin) = skin {
             spare.extend(skin.joints.iter().filter_map(|joint| self.places.get(*joint).ok()).map(GlobalTransform::affine));
         }
-        let bind_poses = skin.map(|skin| skin.inverse_bindposes.id());
+        let bind_poses = skin.map(|skin| self.bound(skin));
         // A skin whose every joint has a place: one reach for one joint, or the two lists do not go together.
         let whole = skin.filter(|skin| skin.joints.len() == spare.len());
         match was.get_mut(&entity) {
@@ -582,7 +619,7 @@ impl Casters<'_, '_> {
                 } else if whole.is_none() {
                     old.reach.clear();
                 }
-                let step = if !same {
+                let step = if !same || morphed {
                     f32::INFINITY
                 } else if skin.is_some() {
                     if whole.is_some() && !old.reach.is_empty() && old.reach.len() == spare.len() {
@@ -1176,6 +1213,7 @@ mod tests {
         world.init_resource::<Messages<AssetEvent<Mesh>>>();
         world.init_resource::<Assets<Mesh>>();
         world.init_resource::<Assets<SkinnedMeshInverseBindposes>>();
+        world.init_resource::<Messages<AssetEvent<SkinnedMeshInverseBindposes>>>();
         world
     }
 
@@ -1592,13 +1630,49 @@ mod tests {
         assert!((0.0099 * 0.2..0.02 * 0.2).contains(&turned), "{turned}");
         assert_eq!(went(&world, lights[0]), f32::INFINITY, "and a mesh without boxes still is not");
 
+        // Other bind poses under the same handle: another shadow at once, and other reaches after it. The joint is
+        // bound 20 cm further from its vertex, which is then 40 cm from it.
+        let id = world.get::<SkinnedMesh>(unloaded).unwrap().inverse_bindposes.id();
+        let further = SkinnedMeshInverseBindposes::from(vec![Mat4::from_translation(Vec3::new(0.2, 0.0, 0.0))]);
+        world.resource_mut::<Assets<SkinnedMeshInverseBindposes>>().insert(id, further).unwrap();
+        world.write_message(AssetEvent::Modified { id });
+        world.run_system_once(count_bind_pose_changes).unwrap();
+        let stamped = world.resource::<ShadowStamps>().views[&(lights[2], 0)].all;
+        let (rebound, at_once) = step(&mut world, lights[2], 0);
+        assert_ne!(rebound, stamped, "the same joints where they stood, bound by other poses");
+        assert_eq!(at_once, f32::INFINITY);
+        turn(&mut world, hip, Transform::IDENTITY, 0.0201);
+        let turned = step(&mut world, lights[2], 0).1;
+        assert!((0.0099 * 0.4..0.02 * 0.4).contains(&turned), "{turned}");
+
         // No assets in the world at all (a headless one that draws nothing): the same.
         world.remove_resource::<Assets<Mesh>>();
-        turn(&mut world, hip, Transform::IDENTITY, 0.0201);
+        turn(&mut world, hip, Transform::IDENTITY, 0.0301);
         world.get_mut::<SkinnedMesh>(unloaded).unwrap().joints.push(hip);
         step(&mut world, lights[2], 0);
-        turn(&mut world, hip, Transform::IDENTITY, 0.0301);
+        turn(&mut world, hip, Transform::IDENTITY, 0.0401);
         assert_eq!(step(&mut world, lights[2], 0).1, f32::INFINITY);
+    }
+
+    #[test]
+    fn a_morphed_mesh_is_not_measured() {
+        let mut world = world();
+        world.resource::<ShadowCache>().set_hold(2, HOLD_STEP);
+        // Its bounds, and the boxes around its joints' vertices, are of the vertices before the morph moved them.
+        let hip = joint(&mut world, Transform::IDENTITY);
+        let face = bounded(&mut world, Vec3::X, 0.5);
+        let body = skinned(&mut world, skin_mesh(&[(Vec3::new(0.2, 0.0, 0.0), 0)], true), &[hip]);
+        for entity in [face, body] {
+            world.entity_mut(entity).insert(MeshMorphWeights::Value { weights: vec![0.5] });
+        }
+        let (on_face, on_body) = (spot(&mut world, &[face]), spot(&mut world, &[body]));
+        step(&mut world, on_face, 0);
+        assert_eq!(step(&mut world, on_face, 0).1, 0.0, "one that stands is as it was");
+        assert_eq!(went(&world, on_body), 0.0);
+        move_to(&mut world, face, Vec3::new(1.001, 0.0, 0.0));
+        turn(&mut world, hip, Transform::IDENTITY, 0.0001);
+        assert_eq!(step(&mut world, on_face, 0).1, f32::INFINITY, "a millimetre of a morphed mesh");
+        assert_eq!(went(&world, on_body), f32::INFINITY, "and of a morphed body");
     }
 
     #[test]
