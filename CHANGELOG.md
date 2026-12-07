@@ -71,7 +71,8 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   stamp changes however little a body in it moves, so one idle animated body under a lamp had that lamp's map drawn
   in every frame. Asked to, the main world now measures how far each mesh in a shadow view can have moved since the
   frame before (its origin's move plus what its turn does at the far corner of its `Aabb`; each joint of a skinned
-  mesh the same, with half a metre of reach), and the render world keeps the map of a view in which moving is all
+  mesh the same, out to the furthest vertex that follows it, by the boxes Bevy keeps around each joint's vertices:
+  a skinned mesh without them cannot be measured), and the render world keeps the map of a view in which moving is all
   that happened and the furthest move since the map was drawn is within `step` (`SHADOW_HOLD_STEP`, 1 cm: half of a
   spot's depth bias). Such views take turns, each drawn one frame in `frames` and about as many in every frame; a
   view whose light moved, in which a mesh came, left, changed its shape or cannot be measured, or moved further, is
