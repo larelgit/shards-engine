@@ -73,6 +73,10 @@ impl PluginGroup for EnginePlugins {
         if let Ok(cwd) = std::env::current_dir() {
             config.asset_dir = resolve_asset_path(&config.asset_dir, std::env::var("BEVY_ASSET_ROOT").ok().as_deref(), &cwd);
         }
+        // The mode `graphics.dlss = "auto"` stands for: read by the cameras of a build with DLSS, checked in every build.
+        if shards_settings::DlssMode::parse(&config.dlss_auto).is_none() {
+            panic!("EngineConfig::dlss_auto: `{}` is not one of {}", config.dlss_auto, shards_settings::DlssMode::NAMES.join(", "));
+        }
         // What the game leaves out; `shards::run` said what is wrong with it already.
         let without = crate::modules::check_without(&config.without).unwrap_or_else(|e| panic!("EngineConfig::without: {e}"));
         // Driven from outside (a test, a stand's driver), beside other apps in the process.
@@ -104,6 +108,26 @@ impl PluginGroup for EnginePlugins {
         };
         if config.embedded {
             group = group.add(EmbeddedLogCapture);
+        }
+        // A game with DLSS starts wherever the game without it does (`gpu_start`): Bevy's DLSS start-up only where
+        // Vulkan has an NVIDIA card, and where the game's adapter is not a Vulkan one, a renderer made here.
+        #[cfg(feature = "dlss")]
+        if config.offscreen || !headless {
+            use crate::gpu_start::Start;
+            use bevy::anti_alias::dlss::DlssInitPlugin;
+            use bevy::render::{settings::WgpuSettings, RenderPlugin};
+            match crate::gpu_start::start(&WgpuSettings::default()) {
+                Start::Bevy => {}
+                Start::WithoutNvidia(note) => {
+                    if group.contains::<DlssInitPlugin>() {
+                        group = group.disable::<DlssInitPlugin>();
+                    }
+                    group = group.add(note);
+                }
+                Start::Elsewhere(creation, note) => {
+                    group = group.set(RenderPlugin { render_creation: *creation, ..default() }).add(note);
+                }
+            }
         }
         // Bevy's DLSS start-up reads the game's id as the renderer is made, headless too.
         #[cfg(feature = "dlss")]

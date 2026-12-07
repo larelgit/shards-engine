@@ -109,6 +109,11 @@ pub struct EngineConfig {
     /// `"5c1a9e0f-3b7d-4a52-8e61-0d2f7c94b3a8"`, made once for the game and never changed (NVIDIA's drivers know a
     /// game by it). `None` makes one from the [`title`](Self::title), which changes with it.
     pub dlss_project: Option<String>,
+    /// The DLSS mode the player's `graphics.dlss = "auto"` (the default) stands for on a machine that has DLSS:
+    /// `"dlaa"` (the engine's own: the world is never drawn smaller than the picture), `"quality"`, `"balanced"`,
+    /// `"performance"`, `"ultra_performance"`, or `"off"` for a game whose players turn DLSS on themselves. A
+    /// machine without DLSS, and a build without the `dlss` feature, draw without it whatever this says.
+    pub dlss_auto: String,
     /// Where `EngineState::Loading` goes once everything is loaded: `InGame`, or `MainMenu` for a
     /// game with a main menu. Whether a run shows that menu is [`menu`](Self::menu)'s to say
     /// ([`start_state`](Self::start_state)).
@@ -343,6 +348,7 @@ impl Default for EngineConfig {
             pipelined_rendering: false,
             frame_queue: 1,
             dlss_project: None,
+            dlss_auto: "dlaa".into(),
             after_loading: EngineState::InGame,
             menu: MenuLaunch::Auto,
             loading_image: None,

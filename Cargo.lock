@@ -5578,6 +5578,7 @@ dependencies = [
  "shards_ui",
  "shards_voxel",
  "shards_world",
+ "wgpu",
  "winit",
 ]
 

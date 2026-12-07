@@ -93,7 +93,7 @@ pub enum DlssMode {
 }
 
 impl DlssMode {
-    /// The values `GraphicsSettings::dlss` takes.
+    /// The modes by name (`GraphicsSettings::dlss` takes these and `auto`: [`DlssChoice::NAMES`]).
     pub const NAMES: [&'static str; 6] = ["off", "dlaa", "quality", "balanced", "performance", "ultra_performance"];
 
     /// Reads one of [`Self::NAMES`] (any case).
@@ -123,6 +123,34 @@ impl DlssMode {
             DlssMode::Balanced => 0.58,
             DlssMode::Performance => 0.5,
             DlssMode::UltraPerformance => 1.0 / 3.0,
+        }
+    }
+}
+
+/// What `GraphicsSettings::dlss` says: a mode, or the game's own where the machine has DLSS.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DlssChoice {
+    /// `auto`: the mode the game names (`EngineConfig::dlss_auto`) on a machine that has DLSS, none on another.
+    #[default]
+    Auto,
+    /// The mode the player chose, `off` among them.
+    Mode(DlssMode),
+}
+
+impl DlssChoice {
+    /// The values `GraphicsSettings::dlss` takes: `auto`, then [`DlssMode::NAMES`].
+    pub const NAMES: [&'static str; 7] = ["auto", "off", "dlaa", "quality", "balanced", "performance", "ultra_performance"];
+
+    /// Reads one of [`Self::NAMES`] (any case).
+    pub fn parse(text: &str) -> Option<DlssChoice> {
+        if text.trim().eq_ignore_ascii_case("auto") { Some(DlssChoice::Auto) } else { DlssMode::parse(text).map(DlssChoice::Mode) }
+    }
+
+    /// The mode to draw with: the player's own, or `auto` (the game's) for [`Self::Auto`].
+    pub fn mode(self, auto: DlssMode) -> DlssMode {
+        match self {
+            DlssChoice::Auto => auto,
+            DlssChoice::Mode(mode) => mode,
         }
     }
 }
@@ -175,11 +203,13 @@ pub struct GraphicsSettings {
     /// UI and the HUD stay at the window's own resolution. The `shards` crate applies it
     /// ([`GraphicsSettings::scale`]).
     pub render_scale: f64,
-    /// NVIDIA DLSS on the 3D picture: `off` (the default), `dlaa` (anti-aliasing at the picture's own resolution), or
-    /// `quality`, `balanced`, `performance`, `ultra_performance` (the world is drawn smaller and upscaled to the
-    /// picture). Only in a game built with the engine's `dlss` feature, on an NVIDIA RTX card: anywhere else the value
-    /// is kept and does nothing. While it is in force it takes the place of the picture's anti-aliasing pass, and
-    /// `render_scale` is not read. The `shards_motion` crate applies it ([`GraphicsSettings::dlss_mode`]).
+    /// NVIDIA DLSS on the 3D picture: `auto` (the default: the mode the game names, `EngineConfig::dlss_auto`, on a
+    /// machine that has DLSS, and none on one that has not), `off`, `dlaa` (anti-aliasing at the picture's own
+    /// resolution), or `quality`, `balanced`, `performance`, `ultra_performance` (the world is drawn smaller and
+    /// upscaled to the picture). Only in a game built with the engine's `dlss` feature, on an NVIDIA RTX card:
+    /// anywhere else the value is kept and does nothing. While it is in force it takes the place of the picture's
+    /// anti-aliasing pass, and `render_scale` is not read. The `shards_motion` crate applies it
+    /// ([`GraphicsSettings::dlss_choice`]).
     pub dlss: String,
     /// `off`, `low`, `medium` or `high`. The game's lights read it ([`GraphicsSettings::shadow_quality`]).
     pub shadows: String,
@@ -210,7 +240,7 @@ impl Default for GraphicsSettings {
             fps_limit: 0,
             resolution: "auto".into(),
             render_scale: 1.0,
-            dlss: "off".into(),
+            dlss: "auto".into(),
             shadows: "high".into(),
             shadow_lights: 4,
             shadow_views: 0,
@@ -234,9 +264,9 @@ impl GraphicsSettings {
         if self.render_scale.is_finite() { self.render_scale.clamp(0.5, 2.0) as f32 } else { 1.0 }
     }
 
-    /// `dlss`, off when the file says something else.
-    pub fn dlss_mode(&self) -> DlssMode {
-        DlssMode::parse(&self.dlss).unwrap_or_default()
+    /// `dlss`, `auto` when the file says something else.
+    pub fn dlss_choice(&self) -> DlssChoice {
+        DlssChoice::parse(&self.dlss).unwrap_or_default()
     }
 
     /// `fps_limit` as frames a second, within 20 to 1000; 0 is no limit (a hand-edited 5 is 20).
@@ -300,8 +330,8 @@ impl GraphicsSettings {
         if ShadowQuality::parse(&self.shadows).is_none() {
             return Err(format!("graphics.shadows `{}` is not one of {}", self.shadows, ShadowQuality::NAMES.join(", ")));
         }
-        if DlssMode::parse(&self.dlss).is_none() {
-            return Err(format!("graphics.dlss `{}` is not one of {}", self.dlss, DlssMode::NAMES.join(", ")));
+        if DlssChoice::parse(&self.dlss).is_none() {
+            return Err(format!("graphics.dlss `{}` is not one of {}", self.dlss, DlssChoice::NAMES.join(", ")));
         }
         Ok(())
     }

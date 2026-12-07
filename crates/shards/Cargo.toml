@@ -50,7 +50,7 @@ trace_tracy = ["bevy/trace_tracy"]
 # Build it without `remote` and `hot_reload`.
 dist = ["shards_core/dist"]
 # NVIDIA DLSS (`graphics.dlss`): needs the DLSS SDK to build (docs/manual.md, "DLSS"). Never in a default build.
-dlss = ["render", "shards_motion/dlss", "bevy/dlss"]
+dlss = ["render", "shards_motion/dlss", "bevy/dlss", "dep:wgpu"]
 # Steam (E10.5): lobbies and invites, co-op over the Steam relay (`--steam-host`, `--steam-server`,
 # `--join steam:<id>`), achievements (`*.achievement.ron`), saves mirrored to Steam Cloud. On its own the
 # module runs on a fake Steam in the process (tests; a game a player runs says it has no Steam);
@@ -93,6 +93,9 @@ schemars.workspace = true
 clap.workspace = true
 # The window's icon (`render`).
 winit = { workspace = true, optional = true }
+# The renderer of a game with DLSS where Vulkan has no card for it (`dlss`, `gpu_start`): Bevy's own wgpu, and
+# nothing of it that Bevy does not build already.
+wgpu = { version = "30", default-features = false, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 # `kill` and a closed terminal end the game through `AppExit` (see `run`).
