@@ -22,6 +22,8 @@ wayland = ["shards/wayland"]
 dynamic = ["shards/dynamic"]
 # Tracy profiler zones for every system (`cargo run -p sandbox --release --features trace_tracy`).
 trace_tracy = ["shards/trace_tracy"]
+# NVIDIA DLSS (`graphics.dlss`): needs NVIDIA's DLSS SDK to build (docs/manual.md, "NVIDIA DLSS").
+dlss = ["render", "shards/dlss"]
 
 [dependencies]
 # Like a game: the engine is one dependency.

@@ -3,13 +3,16 @@
 //! The game (the package in this folder, `--manifest-path` or `--package`) is built with the
 //! profile `dist` when its workspace defines one (else `release`) and, when the game has a
 //! feature `dist`, with `--no-default-features --features dist`: no `shards` server, no hot
-//! reload, no developer keys. On Windows (MSVC) the C runtime is linked in (`+crt-static`: no
+//! reload, no developer keys. `--features` names more of the game's features for this build
+//! (`--features dlss`). On Windows (MSVC) the C runtime is linked in (`+crt-static`: no
 //! Visual C++ redistributable to install) and `assets/icon.png` becomes the program's icon. On
 //! Linux the program is linked with the run path `$ORIGIN`, so that the loader looks for the
 //! library shipped beside it (`libsteam_api.so`) in the program's own folder.
 //! The program and `assets/` go to `dist/<name>-<version>-<os>-<arch>/` beside the game's
 //! `Cargo.toml`, with the Steamworks SDK's library beside the program (`steam_api64.dll`, feature
-//! `steam_sdk`; no other library a build script links) and never a `steam_appid.txt`. Then that folder is
+//! `steam_sdk`) and, for a game built with NVIDIA DLSS (the engine's feature `dlss`), NVIDIA's library
+//! for players (`nvngx_dlss.dll`, from the SDK the build linked); no other library a build script
+//! links, and never a `steam_appid.txt`. Then that folder is
 //! checked: on Windows the DLLs it imports are the system's or shipped beside it;
 //! a copy of it in a temporary folder, started with an environment as bare as a player's (no
 //! cargo, no `BEVY_ASSET_ROOT`), passes `--check-content` and `--smoke`, and writes nothing into
@@ -32,6 +35,8 @@ pub struct Options {
     pub package: Option<String>,
     pub bin: Option<String>,
     pub profile: Option<String>,
+    /// More of the game's features for this build.
+    pub features: Vec<String>,
     pub out: Option<PathBuf>,
     pub smoke: u64,
     pub check: bool,
@@ -64,7 +69,7 @@ struct Game {
 pub fn run(options: &Options) -> Result<ExitCode, String> {
     let game = find_game(options)?;
     let profile = options.profile.clone().unwrap_or_else(|| default_profile(&game.workspace_root));
-    let Built { exe, libraries } = build(&game, &profile)?;
+    let Built { exe, libraries, dlss } = build(&game, &options.features, &profile)?;
     let folder = options.out.clone().unwrap_or_else(|| game.dir.join("dist")).join(format!(
         "{}-{}-{}-{}",
         game.name,
@@ -74,6 +79,11 @@ pub fn run(options: &Options) -> Result<ExitCode, String> {
     ));
     let placed = place(&game, &exe, &libraries, &folder)?;
     say(format!("package: {} ({})", folder.display(), placed));
+    if let Some(library) = &dlss {
+        say(format!(
+            "NVIDIA DLSS: {library} is beside the program. NVIDIA's licence wants its notices shipped with the game and DLSS named in its credits (docs/manual.md, \"DLSS\")"
+        ));
+    }
     if !options.check {
         return Ok(ExitCode::SUCCESS);
     }
@@ -195,20 +205,25 @@ fn default_profile(workspace_root: &Path) -> String {
 struct Built {
     exe: PathBuf,
     /// The Steamworks SDK's library its package's build script copied (`steam_api64.dll`, feature
-    /// `steam_sdk` of `shards`); none without it.
+    /// `steam_sdk` of `shards`) and NVIDIA's DLSS library (feature `dlss`); none without them.
     libraries: Vec<PathBuf>,
+    /// The file name of NVIDIA's DLSS library, of a game built with it.
+    dlss: Option<String>,
 }
 
 /// Builds the game's program, says how, and returns it with the libraries it needs.
-fn build(game: &Game, profile: &str) -> Result<Built, String> {
+fn build(game: &Game, features: &[String], profile: &str) -> Result<Built, String> {
     let windows = cfg!(all(windows, target_env = "msvc"));
-    let (mut cargo, how) = build_command(game, profile, std::env::consts::OS, windows)?;
+    let with_dlss = windows && links_dlss(game, features)?;
+    let (mut cargo, how) = build_command(game, features, profile, std::env::consts::OS, windows, with_dlss)?;
     say(format!("building {} {} ({})", game.name, game.bin, how.join(", ")));
     let mut child = cargo.stdout(Stdio::piped()).spawn().map_err(|e| format!("cargo: {e}"))?;
     let mut exe = None;
     let mut libraries = Vec::new();
+    let mut dlss = None;
     for line in BufReader::new(child.stdout.take().ok_or("cargo: no output")?).lines() {
         let Ok(message) = serde_json::from_str::<Value>(&line.unwrap_or_default()) else { continue };
+        dlss = dlss_library(&message, std::env::consts::OS).or(dlss);
         for library in dynamic_libraries(&message, std::env::consts::OS) {
             if !libraries.contains(&library) {
                 libraries.push(library);
@@ -224,12 +239,49 @@ fn build(game: &Game, profile: &str) -> Result<Built, String> {
     }
     let exe = exe.ok_or("cargo built no program")?;
     say(format!("built: {}", exe.display()));
-    Ok(Built { exe, libraries })
+    let dlss = match dlss {
+        Some(library) => {
+            let library = library?;
+            let name = library.file_name().map(|name| name.to_string_lossy().into_owned());
+            libraries.push(library);
+            name
+        }
+        None => None,
+    };
+    Ok(Built { exe, libraries, dlss })
 }
 
-/// The `cargo` command that builds the game's program on `os` (`windows`: for the MSVC target), and
-/// what it says about how.
-fn build_command(game: &Game, profile: &str, os: &str, windows: bool) -> Result<(Command, Vec<String>), String> {
+/// The features of the game a package is built with, as cargo's arguments, and how the command says it.
+fn feature_args(game: &Game, features: &[String]) -> (Vec<String>, String) {
+    let more = features.join(", ");
+    if game.dist_feature {
+        let all: Vec<&str> = std::iter::once("dist").chain(features.iter().map(String::as_str)).collect();
+        let how = if features.is_empty() { "feature dist".to_owned() } else { format!("features dist, {more}") };
+        (vec!["--no-default-features".into(), "--features".into(), all.join(",")], how)
+    } else {
+        let and_more = if features.is_empty() { String::new() } else { format!(" and {more}") };
+        let args = if features.is_empty() { Vec::new() } else { vec!["--features".into(), features.join(",")] };
+        (args, format!("default features{and_more} (the game has no feature `dist`)"))
+    }
+}
+
+/// Whether the game, built with these features, links NVIDIA's DLSS SDK: the package that does
+/// ([`DLSS_PACKAGE`]) is among those cargo would build.
+fn links_dlss(game: &Game, features: &[String]) -> Result<bool, String> {
+    let mut metadata = cargo(&game.dir);
+    metadata.args(["metadata", "--format-version", "1"]).arg("--manifest-path").arg(&game.manifest).args(feature_args(game, features).0);
+    let graph: Value = serde_json::from_slice(&output(&mut metadata, "cargo metadata")?).map_err(|e| format!("cargo metadata: {e}"))?;
+    Ok(in_graph(&graph, DLSS_PACKAGE))
+}
+
+/// Whether `cargo metadata`'s resolved graph has the package `name`.
+fn in_graph(graph: &Value, name: &str) -> bool {
+    graph["resolve"]["nodes"].as_array().into_iter().flatten().any(|node| node["id"].as_str().and_then(package_name) == Some(name))
+}
+
+/// The `cargo` command that builds the game's program on `os` (`windows`: for the MSVC target;
+/// `with_dlss`: the game links NVIDIA's DLSS SDK), and what it says about how.
+fn build_command(game: &Game, features: &[String], profile: &str, os: &str, windows: bool, with_dlss: bool) -> Result<(Command, Vec<String>), String> {
     let mut cargo = cargo(&game.dir);
     let mut how = vec![format!("profile {profile}")];
     let origin = origin_link_args(os);
@@ -241,17 +293,22 @@ fn build_command(game: &Game, profile: &str, os: &str, windows: bool) -> Result<
     }
     cargo.arg("--manifest-path").arg(&game.manifest).args(["--bin", &game.bin, "--profile", profile]);
     cargo.args(["--message-format", "json-render-diagnostics"]);
-    if game.dist_feature {
-        cargo.args(["--no-default-features", "--features", "dist"]);
-        how.push("feature dist".into());
-    } else {
-        how.push("default features (the game has no feature `dist`)".into());
-    }
+    let (feature_args, features_how) = feature_args(game, features);
+    cargo.args(feature_args);
+    how.push(features_how);
     if windows {
-        // With `--target`, the flags reach the game's crates and not build scripts.
-        cargo.args(["--target", &format!("{}-pc-windows-msvc", std::env::consts::ARCH)]);
+        if with_dlss {
+            // No `--target`: the flag must reach build scripts too. NVIDIA ships its library twice, for a C
+            // runtime linked in and for the DLL, and `dlss_wgpu`'s build script takes the one of the runtime
+            // it was itself built with: built without the flag, it links the wrong one and the program does
+            // not link (`unresolved external symbol __imp_isalpha`).
+            how.push("C runtime linked in, in build scripts too (NVIDIA DLSS)".into());
+        } else {
+            // With `--target`, the flags reach the game's crates and not build scripts.
+            cargo.args(["--target", &format!("{}-pc-windows-msvc", std::env::consts::ARCH)]);
+            how.push("C runtime linked in".into());
+        }
         add_rustflag(&mut cargo, "-Ctarget-feature=+crt-static");
-        how.push("C runtime linked in".into());
         let icon = game.dir.join(ASSETS).join(ICON);
         if icon.is_file() {
             let png = std::fs::read(&icon).map_err(|e| format!("{}: {e}", icon.display()))?;
@@ -312,17 +369,9 @@ fn dynamic_libraries(message: &Value, os: &str) -> Vec<PathBuf> {
         return Vec::new();
     }
     let Some(out_dir) = message["out_dir"].as_str().map(PathBuf::from) else { return Vec::new() };
-    let strings = |key: &str| -> Vec<String> { message[key].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_owned)).collect() };
-    let paths: Vec<PathBuf> = strings("linked_paths")
-        .iter()
-        .map(|p| {
-            let kinds = ["native", "dependency", "crate", "framework", "all"];
-            PathBuf::from(p.split_once('=').filter(|(kind, _)| kinds.contains(kind)).map_or(p.as_str(), |(_, path)| path))
-        })
-        .filter(|dir| dir.starts_with(&out_dir))
-        .collect();
+    let paths: Vec<PathBuf> = linked_dirs(message).into_iter().filter(|dir| dir.starts_with(&out_dir)).collect();
     let mut found = Vec::new();
-    for lib in strings("linked_libs") {
+    for lib in strings(message, "linked_libs") {
         // `dylib=name`, or a bare name (dynamic is rustc's default); not `static=`, `framework=`.
         let name = match lib.split_once('=') {
             Some(("dylib", name)) => name,
@@ -341,6 +390,55 @@ fn dynamic_libraries(message: &Value, os: &str) -> Vec<PathBuf> {
         }
     }
     found
+}
+
+/// The strings of a cargo message's list `key`.
+fn strings(message: &Value, key: &str) -> Vec<String> {
+    message[key].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_owned)).collect()
+}
+
+/// The folders a build script told the linker to search (`linked_paths`, without their `native=`).
+fn linked_dirs(message: &Value) -> Vec<PathBuf> {
+    let kinds = ["native", "dependency", "crate", "framework", "all"];
+    strings(message, "linked_paths")
+        .iter()
+        .map(|p| PathBuf::from(p.split_once('=').filter(|(kind, _)| kinds.contains(kind)).map_or(p.as_str(), |(_, path)| path)))
+        .collect()
+}
+
+/// The package whose build script links NVIDIA's DLSS SDK (Bevy's `dlss`; the engine's feature `dlss`).
+const DLSS_PACKAGE: &str = "dlss_wgpu";
+
+/// NVIDIA's DLSS library for players, as the file of `os`, from the `build-script-executed` message of
+/// the package that links the SDK ([`DLSS_PACKAGE`]): `rel/nvngx_dlss.dll` (on Linux
+/// `rel/libnvidia-ngx-dlss.so.<version>`) of the SDK's folder the build linked from. The program
+/// finds it beside itself and nowhere else on a player's machine; without it the game runs and says
+/// DLSS is not there. `None` for any other message; an error when the SDK has no such file.
+fn dlss_library(message: &Value, os: &str) -> Option<Result<PathBuf, String>> {
+    if message["reason"] != "build-script-executed" || message["package_id"].as_str().and_then(package_name) != Some(DLSS_PACKAGE) {
+        return None;
+    }
+    let out_dir = message["out_dir"].as_str().map(PathBuf::from).unwrap_or_default();
+    // `<SDK>/lib/Windows_x86_64/x64`, `<SDK>/lib/Linux_x86_64`: the SDK's folder of this platform, or under it.
+    let linked = linked_dirs(message).into_iter().find(|dir| !dir.starts_with(&out_dir))?;
+    let platform = if linked.file_name().is_some_and(|name| name == "x64") { linked.parent().map(Path::to_path_buf).unwrap_or(linked) } else { linked };
+    let rel = platform.join("rel");
+    let found = if os == "windows" {
+        Some(rel.join("nvngx_dlss.dll")).filter(|file| file.is_file())
+    } else {
+        // The one with the SDK's version after it; the newest of several.
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&rel)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.ok().map(|e| e.path()))
+            .filter(|file| file.is_file() && file.file_name().is_some_and(|name| name.to_string_lossy().starts_with("libnvidia-ngx-dlss.so")))
+            .collect();
+        files.sort();
+        files.pop()
+    };
+    Some(found.ok_or_else(|| {
+        format!("the game is built with NVIDIA DLSS, and the SDK it linked has no library for players in {}: a package without it has no DLSS", rel.display())
+    }))
 }
 
 /// Adds a flag for rustc to the ones the environment already gives (a variable replaces those of
@@ -1040,6 +1138,87 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    #[test]
+    fn more_features_are_built_with_the_games_dist_or_with_its_defaults() {
+        let more = ["dlss".to_owned(), "steam".to_owned()];
+        let (with_dist, how) = build_command(&game_in(Path::new("."), true), &more, "dist", "macos", false, false).unwrap();
+        let args = arguments(&with_dist);
+        assert!(args.contains(&"--no-default-features".to_owned()) && args.windows(2).any(|w| w == ["--features", "dist,dlss,steam"]), "{args:?}");
+        assert!(how.contains(&"features dist, dlss, steam".to_owned()), "{how:?}");
+        let (without, how) = build_command(&game_in(Path::new("."), false), &more, "release", "macos", false, false).unwrap();
+        let args = arguments(&without);
+        assert!(!args.contains(&"--no-default-features".to_owned()) && args.windows(2).any(|w| w == ["--features", "dlss,steam"]), "{args:?}");
+        assert!(how.contains(&"default features and dlss, steam (the game has no feature `dist`)".to_owned()), "{how:?}");
+        let (plain, _) = build_command(&game_in(Path::new("."), false), &[], "release", "macos", false, false).unwrap();
+        assert!(!arguments(&plain).contains(&"--features".to_owned()));
+    }
+
+    #[test]
+    fn on_windows_a_game_with_dlss_is_built_without_a_target_so_that_build_scripts_link_the_c_runtime_in_too() {
+        // A folder without `assets/icon.png`: the command is the same but for the icon's link argument.
+        let game = game_in(Path::new("no-such-folder"), true);
+        let flags = |command: &Command| -> String {
+            command.get_envs().filter(|(name, _)| name.to_string_lossy().contains("RUSTFLAGS")).filter_map(|(_, value)| value.map(|v| v.to_string_lossy().into_owned())).collect()
+        };
+        let (plain, how) = build_command(&game, &[], "dist", "windows", true, false).unwrap();
+        assert!(arguments(&plain).contains(&"--target".to_owned()) && flags(&plain).contains("+crt-static"), "{:?}", arguments(&plain));
+        assert!(how.contains(&"C runtime linked in".to_owned()), "{how:?}");
+        let (dlss, how) = build_command(&game, &["dlss".to_owned()], "dist", "windows", true, true).unwrap();
+        assert!(!arguments(&dlss).contains(&"--target".to_owned()), "the flag reaches build scripts only without it: {:?}", arguments(&dlss));
+        assert!(flags(&dlss).contains("+crt-static"));
+        assert!(how.iter().any(|h| h.contains("in build scripts too")), "{how:?}");
+
+        // What `cargo metadata` says of a game built with and without the feature.
+        let with = serde_json::json!({"resolve": {"nodes": [
+            {"id": "path+file:///E:/game#0.1.0"},
+            {"id": "registry+https://github.com/rust-lang/crates.io-index#dlss_wgpu@6.0.1"},
+        ]}});
+        let without = serde_json::json!({"resolve": {"nodes": [{"id": "path+file:///E:/game#0.1.0"}, {"id": "registry+https://github.com/rust-lang/crates.io-index#wgpu@29.0.0"}]}});
+        assert!(in_graph(&with, DLSS_PACKAGE) && !in_graph(&without, DLSS_PACKAGE) && !in_graph(&serde_json::json!({}), DLSS_PACKAGE));
+    }
+
+    #[test]
+    fn nvidias_dlss_library_for_players_comes_from_the_sdk_the_build_linked() {
+        let dir = std::env::temp_dir().join(format!("shards-package-dlss-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let out = dir.join("target").join("build").join("dlss_wgpu-0f0f").join("out");
+        let sdk = dir.join("DLSS");
+        let windows = sdk.join("lib").join("Windows_x86_64");
+        let linux = sdk.join("lib").join("Linux_x86_64");
+        for folder in [out.clone(), windows.join("x64"), windows.join("rel"), windows.join("dev"), linux.join("rel")] {
+            std::fs::create_dir_all(&folder).unwrap();
+        }
+        // What dlss_wgpu's build script tells cargo.
+        let message = |linked: &Path| {
+            serde_json::json!({
+                "reason": "build-script-executed",
+                "package_id": "registry+https://github.com/rust-lang/crates.io-index#dlss_wgpu@6.0.1",
+                "linked_libs": ["static=nvsdk_ngx_s", "static=wrap_static_fns"],
+                "linked_paths": [format!("native={}", linked.display()), format!("native={}", out.display())],
+                "out_dir": out.display().to_string(),
+            })
+        };
+        let missing = dlss_library(&message(&windows.join("x64")), "windows").unwrap().unwrap_err();
+        assert!(missing.contains("no library for players") && missing.contains("rel"), "{missing}");
+        for file in [windows.join("rel").join("nvngx_dlss.dll"), windows.join("dev").join("nvngx_dlss.dll"), windows.join("x64").join("nvsdk_ngx_s.lib")] {
+            std::fs::write(file, b"x").unwrap();
+        }
+        assert_eq!(dlss_library(&message(&windows.join("x64")), "windows").unwrap().unwrap(), windows.join("rel").join("nvngx_dlss.dll"), "the players' one, not the developers'");
+        for file in ["libnvidia-ngx-dlss.so.310.8.0", "libnvidia-ngx-dlss.so.310.9.1", "libnvidia-ngx-dlssd.so.310.9.1"] {
+            std::fs::write(linux.join("rel").join(file), b"x").unwrap();
+        }
+        assert_eq!(dlss_library(&message(&linux), "linux").unwrap().unwrap(), linux.join("rel").join("libnvidia-ngx-dlss.so.310.9.1"));
+        // Another package's build script, and a message of another kind, name no such library.
+        let mut other = message(&windows.join("x64"));
+        other["package_id"] = "registry+https://github.com/rust-lang/crates.io-index#steamworks-sys@0.13.0".into();
+        assert!(dlss_library(&other, "windows").is_none());
+        assert!(dlss_library(&serde_json::json!({"reason": "compiler-artifact"}), "windows").is_none());
+        // The crate built without the SDK (its `mock`) links nothing: nothing to ship.
+        let mock = serde_json::json!({"reason": "build-script-executed", "package_id": "dlss_wgpu 6.0.1 (registry+https://github.com/rust-lang/crates.io-index)", "linked_paths": [], "out_dir": out.display().to_string()});
+        assert!(dlss_library(&mock, "windows").is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     fn game_in(dir: &Path, dist_feature: bool) -> Game {
         Game {
             name: "game".into(),
@@ -1060,7 +1239,7 @@ mod tests {
     #[test]
     fn on_linux_the_program_is_linked_with_the_run_path_beside_it_and_no_rustflags_are_set() {
         let game = game_in(Path::new("."), true);
-        let (linux, how) = build_command(&game, "dist", "linux", false).unwrap();
+        let (linux, how) = build_command(&game, &[], "dist", "linux", false, false).unwrap();
         let args = arguments(&linux);
         assert_eq!(args[0], "rustc", "`cargo rustc`: arguments after `--` are for the program alone, not for its dependencies");
         assert_eq!(args.iter().filter(|a| *a == "--").count(), 1);
@@ -1074,7 +1253,7 @@ mod tests {
 
         // Another system: the build it had before.
         for os in ["macos", "freebsd"] {
-            let (other, how) = build_command(&game, "release", os, false).unwrap();
+            let (other, how) = build_command(&game, &[], "release", os, false, false).unwrap();
             let args = arguments(&other);
             assert_eq!(args[0], "build", "{os}");
             assert!(!args.contains(&"--".to_owned()) && !how.iter().any(|h| h.contains("run path")), "{os}: {args:?}");

@@ -105,6 +105,11 @@ impl PluginGroup for EnginePlugins {
         if config.embedded {
             group = group.add(EmbeddedLogCapture);
         }
+        // Bevy's DLSS start-up reads the game's id as the renderer is made, headless too.
+        #[cfg(feature = "dlss")]
+        if group.contains::<bevy::anti_alias::dlss::DlssInitPlugin>() {
+            group = group.add_before::<bevy::anti_alias::dlss::DlssInitPlugin>(DlssProject::of(&config));
+        }
         // A played game on the Steam client starts it before the renderer exists: Steam's overlay
         // hooks the graphics device as it is made (the module itself comes with the others below).
         #[cfg(feature = "steam")]
@@ -245,6 +250,41 @@ impl Plugin for PlayerKeys {
     }
 }
 
+/// The game's id for NVIDIA DLSS ([`EngineConfig::dlss_project`]), where Bevy looks for it.
+#[cfg(feature = "dlss")]
+struct DlssProject(bevy::asset::uuid::Uuid);
+
+#[cfg(feature = "dlss")]
+impl DlssProject {
+    fn of(config: &EngineConfig) -> Self {
+        Self(dlss_project_id(config.dlss_project.as_deref(), &config.title).unwrap_or_else(|e| panic!("EngineConfig::dlss_project: {e}")))
+    }
+}
+
+#[cfg(feature = "dlss")]
+impl Plugin for DlssProject {
+    fn build(&self, app: &mut App) {
+        app.insert_resource(bevy::anti_alias::dlss::DlssProjectId(self.0));
+    }
+}
+
+/// The id a game gave, or one made from its title: the same title, the same id, on every machine.
+#[cfg(feature = "dlss")]
+fn dlss_project_id(given: Option<&str>, title: &str) -> Result<bevy::asset::uuid::Uuid, String> {
+    use bevy::asset::uuid::{Builder, Uuid};
+    match given {
+        Some(text) => Uuid::parse_str(text.trim()).map_err(|e| format!("`{text}` is not a UUID ({e}), e.g. `5c1a9e0f-3b7d-4a52-8e61-0d2f7c94b3a8`")),
+        None => {
+            // FNV-1a, 128 bits, of the title; then marked as a random UUID is.
+            let mut hash: u128 = 0x6c62272e07bb014262b821756295c58d;
+            for byte in title.bytes() {
+                hash = (hash ^ byte as u128).wrapping_mul(0x0000000001000000000000000000013b);
+            }
+            Ok(Builder::from_random_bytes(hash.to_be_bytes()).into_uuid())
+        }
+    }
+}
+
 /// The asset folder as the engine hands it to Bevy. Bevy joins it onto `BEVY_ASSET_ROOT`
 /// (else the manifest dir, else the executable's folder) and starts a file watcher on the
 /// result, which fails for a relative path (`PathNotFound`). So a relative `asset_dir`
@@ -324,6 +364,18 @@ fn without_display(group: PluginGroupBuilder, driven: bool) -> PluginGroupBuilde
             .disable::<bevy::gizmos_render::GizmoRenderPlugin>()
             .set(RenderPlugin { render_creation: WgpuSettings { backends: None, ..default() }.into(), ..default() })
             .add_before::<RenderPlugin>(NoGpu);
+        // Bevy's DLSS plugin reads the render app as the game starts and stops a game that has none: headless, its
+        // group goes in without it.
+        #[cfg(feature = "dlss")]
+        {
+            use bevy::anti_alias::{contrast_adaptive_sharpening::CasPlugin, fxaa::FxaaPlugin, smaa::SmaaPlugin, taa::TemporalAntiAliasPlugin};
+            group = group
+                .disable::<bevy::anti_alias::AntiAliasPlugin>()
+                .add(FxaaPlugin)
+                .add(SmaaPlugin)
+                .add(TemporalAntiAliasPlugin)
+                .add(CasPlugin);
+        }
     }
     group
 }
@@ -371,6 +423,19 @@ fn without_window(mut group: PluginGroupBuilder, driven: bool) -> PluginGroupBui
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "dlss")]
+    #[test]
+    fn a_games_dlss_id_is_the_one_it_gave_or_one_made_from_its_title() {
+        let given = dlss_project_id(Some(" 5c1a9e0f-3b7d-4a52-8e61-0d2f7c94b3a8 "), "A game").unwrap();
+        assert_eq!(given.to_string(), "5c1a9e0f-3b7d-4a52-8e61-0d2f7c94b3a8");
+        let made = dlss_project_id(None, "A game").unwrap();
+        assert_eq!(made, dlss_project_id(None, "A game").unwrap(), "the same title, the same id");
+        assert_ne!(made, dlss_project_id(None, "Another game").unwrap());
+        assert_eq!(made.get_version_num(), 4, "{made}");
+        let bad = dlss_project_id(Some("my game"), "A game").unwrap_err();
+        assert!(bad.contains("`my game` is not a UUID"), "{bad}");
+    }
 
     #[test]
     fn a_relative_root_makes_the_asset_folder_absolute() {

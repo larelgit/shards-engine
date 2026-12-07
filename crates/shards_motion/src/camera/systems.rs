@@ -48,6 +48,8 @@ pub(super) fn plugin(app: &mut App) {
     )
     .add_systems(PostUpdate, orbit_camera.in_set(CameraSystems::Orbit).after(InterpSystems::Blend).before(TransformSystems::Propagate))
     .add_systems(Update, (apply_motion_blur, super::picture::apply_picture));
+    #[cfg(feature = "dlss")]
+    super::dlss::plugin(app);
     super::first_person::systems::plugin(app);
 }
 

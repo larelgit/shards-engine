@@ -10,6 +10,9 @@
 //! * one `Camera2d` aimed at the picture, above the 3D cameras, shows that image over the whole
 //!   picture through a UI [`ImageNode`] under every screen, with linear filtering, and carries the UI.
 //!
+//! While NVIDIA DLSS is in force (`graphics.dlss`, [`DlssState`]) the scale is 1 whatever the setting says: DLSS
+//! picks the size the world is drawn at and upscales it to the picture itself.
+//!
 //! Bevy's `MainPassResolutionOverride` is not used: it only shrinks the main pass's viewport inside
 //! a full-size texture and leaves the upscaling to an upscaler (DLSS), so without one the image
 //! sits small in a corner of a picture that tone mapping and the rest still process in full.
@@ -20,7 +23,7 @@
 //!
 //! Only the picture changes: no entity here has an `AiId`, and nothing is in a snapshot or a replay.
 
-use ai_core::display::{Offscreen, SceneImage};
+use ai_core::display::{DlssState, Offscreen, SceneImage};
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{Camera, Camera2d, Camera3d, ClearColorConfig, ImageRenderTarget, Projection, RenderTarget};
 use bevy::image::ImageSampler;
@@ -135,6 +138,7 @@ type Cameras3d<'w, 's> = Query<'w, 's, (Entity, &'static Camera, &'static mut Re
 fn apply(
     mut commands: Commands,
     settings: Option<Res<GraphicsSettings>>,
+    dlss: Option<Res<DlssState>>,
     windows: Query<&Window, With<PrimaryWindow>>,
     offscreen: Option<Res<Offscreen>>,
     scene: Option<ResMut<SceneImage>>,
@@ -147,7 +151,7 @@ fn apply(
     let Some((picture_size, picture_sf)) = picture(&windows, offscreen) else {
         return;
     };
-    let scale = settings.map_or(1.0, |s| s.scale());
+    let scale = if dlss.is_some_and(|d| d.mode.is_some()) { 1.0 } else { settings.map_or(1.0, |s| s.scale()) };
     let size = scene_size(picture_size, scale);
 
     // The 3D cameras that draw the picture: those aimed at it, and those already redirected whose

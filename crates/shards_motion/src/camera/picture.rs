@@ -23,6 +23,9 @@
 //! picture, as MSAA does while the picture is drawn: what a camera that SSAO took MSAA from wants. Taking it
 //! out of the content gives the camera back its own (or none).
 //!
+//! A camera something else anti-aliases as it draws ([`Upscaled`]: DLSS, the `dlss` module) has neither pass
+//! while that holds it, and gets back the one it would have had when that lets go.
+//!
 //! Only the picture changes: the `camera` kind is not simulation content, and nothing here is in a
 //! snapshot or a replay.
 
@@ -221,6 +224,8 @@ impl PictureTuning {
 
 #[cfg(feature = "render")]
 pub(super) use render::apply_picture;
+#[cfg(feature = "render")]
+pub use render::Upscaled;
 
 #[cfg(feature = "render")]
 mod render {
@@ -301,6 +306,11 @@ mod render {
         anti_aliasing: Option<(Option<Fxaa>, Option<Smaa>)>,
     }
 
+    /// A camera whose picture something else anti-aliases as it draws (DLSS: the `dlss` module puts this on and
+    /// takes it off): while it is there the camera has no FXAA and no SMAA, the content's or its own.
+    #[derive(Component, Clone, Copy, Debug, Default)]
+    pub struct Upscaled;
+
     /// What a camera had before the content gave it SSAO.
     #[derive(Clone, Default)]
     struct SsaoOwn {
@@ -328,7 +338,7 @@ mod render {
             Has<Hdr>,
             Option<&'static PictureSet>,
             SsaoNeeds,
-            (Option<&'static Fxaa>, Option<&'static Smaa>),
+            (Option<&'static Fxaa>, Option<&'static Smaa>, Has<Upscaled>),
         ),
         (With<Camera3d>, Or<(With<ThirdPersonCamera>, With<FirstPersonCamera>)>),
     >;
@@ -347,19 +357,23 @@ mod render {
     }
 
     /// `Update`: the `picture` of the camera tuning onto every 3D camera with a
-    /// [`ThirdPersonCamera`] or [`FirstPersonCamera`], when the tuning changes and when such a camera appears.
+    /// [`ThirdPersonCamera`] or [`FirstPersonCamera`], when the tuning changes, when such a camera appears, and when
+    /// one starts or stops being [`Upscaled`].
     pub fn apply_picture(
         tuning: Res<CameraTuning>,
         added: NewCameras,
         cameras: Cameras,
         broken: SsaoBroken,
+        taken: Query<(), Added<Upscaled>>,
+        mut let_go: RemovedComponents<Upscaled>,
         mut commands: Commands,
     ) {
-        if !tuning.is_changed() && added.is_empty() && !ssao_broken(&broken) {
+        let let_go = let_go.read().count() > 0;
+        if !tuning.is_changed() && added.is_empty() && !ssao_broken(&broken) && taken.is_empty() && !let_go {
             return;
         }
         let picture = &tuning.picture;
-        for (entity, tone_mapping, bloom, hdr, set, (ssao, msaa, depth, normal), (fxaa, smaa)) in &cameras {
+        for (entity, tone_mapping, bloom, hdr, set, (ssao, msaa, depth, normal), (fxaa, smaa, upscaled)) in &cameras {
             let mut set = set.cloned().unwrap_or_default();
             let mut camera = commands.entity(entity);
             match (picture.tone_mapping, set.tone_mapping) {
@@ -447,6 +461,16 @@ mod render {
                 (None, None) => {}
             }
             match (picture.anti_aliasing, set.anti_aliasing.take()) {
+                // Held as a content's pass would hold it (the camera's own is remembered), with no pass at all.
+                (_, own) if upscaled => {
+                    set.anti_aliasing = Some(own.unwrap_or_else(|| (fxaa.cloned(), smaa.cloned())));
+                    if fxaa.is_some() {
+                        camera.remove::<Fxaa>();
+                    }
+                    if smaa.is_some() {
+                        camera.remove::<Smaa>();
+                    }
+                }
                 (Some(want), own) => {
                     set.anti_aliasing = Some(own.unwrap_or_else(|| (fxaa.cloned(), smaa.cloned())));
                     match want {
@@ -602,6 +626,33 @@ mod render {
             set(&mut app, PictureTuning { anti_aliasing: Some(AntiAliasing::Fxaa), ..default() });
             assert!(app.world().get::<Fxaa>(camera).is_some() && app.world().get::<Smaa>(camera).is_none(), "FXAA in its place");
             set(&mut app, PictureTuning::default());
+            let world = app.world();
+            assert!(world.get::<Fxaa>(camera).is_some_and(|f| f.enabled) && world.get::<Smaa>(camera).is_none(), "the camera's own FXAA again");
+            assert!(world.get::<PictureSet>(camera).is_none(), "and nothing kept");
+        }
+
+        #[test]
+        fn an_upscaled_camera_has_no_anti_aliasing_pass_and_gets_back_the_one_it_would_have() {
+            let (mut app, camera) = app();
+            app.world_mut().entity_mut(camera).insert(Fxaa { enabled: true, ..default() });
+            set(&mut app, PictureTuning { anti_aliasing: Some(AntiAliasing::Smaa), ..default() });
+            app.world_mut().entity_mut(camera).insert(Upscaled);
+            app.update();
+            let world = app.world();
+            assert!(world.get::<Smaa>(camera).is_none() && world.get::<Fxaa>(camera).is_none(), "the upscaler anti-aliases");
+            // The content changes meanwhile: still none.
+            set(&mut app, PictureTuning { anti_aliasing: Some(AntiAliasing::Fxaa), ..default() });
+            assert!(app.world().get::<Smaa>(camera).is_none() && app.world().get::<Fxaa>(camera).is_none());
+            app.world_mut().entity_mut(camera).remove::<Upscaled>();
+            app.update();
+            assert!(app.world().get::<Fxaa>(camera).is_some() && app.world().get::<Smaa>(camera).is_none(), "the content's pass, as it is now");
+
+            // A camera with no pass from the content: its own goes and comes back.
+            app.world_mut().entity_mut(camera).insert(Upscaled);
+            set(&mut app, PictureTuning::default());
+            assert!(app.world().get::<Fxaa>(camera).is_none(), "its own is held off too");
+            app.world_mut().entity_mut(camera).remove::<Upscaled>();
+            app.update();
             let world = app.world();
             assert!(world.get::<Fxaa>(camera).is_some_and(|f| f.enabled) && world.get::<Smaa>(camera).is_none(), "the camera's own FXAA again");
             assert!(world.get::<PictureSet>(camera).is_none(), "and nothing kept");
