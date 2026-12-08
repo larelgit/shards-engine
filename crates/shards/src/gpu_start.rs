@@ -18,8 +18,10 @@
 //! * **Any other adapter**: the engine hands Bevy that adapter's renderer ready-made (`RenderCreation::Manual`), and
 //!   the game draws as one built without DLSS does (`unsupported`).
 //!
-//! With no adapter at all nothing changes, and Bevy says so in its own words. So a game with DLSS starts wherever
-//! the game without it does, on the adapter that one would have taken.
+//! With no adapter at all among the backends asked for, the game stops with Bevy's words for it, as the game without
+//! DLSS does: left to Bevy's DLSS start-up it would draw with Vulkan where one was there, though `WGPU_BACKEND`
+//! named another backend. So a game with DLSS starts wherever the game without it does, on the adapter that one
+//! would have taken, and nowhere else.
 //!
 //! **When.** At the render plugin's turn, and not as the engine's plugin group is put together: nothing of the
 //! graphics card is touched before the plugins before it are built. The log is there by then, and so is Steam in a
@@ -34,8 +36,9 @@
 //! when the engine moves to another Bevy**, and delete the third road when Bevy's raw Vulkan start-up reads
 //! `WgpuSettings::backends` and falls back by itself.
 //!
-//! What the copy leaves out: the adapter is asked for before the window exists, so without Bevy's "compatible
-//! with this window's surface". On Windows a DirectX 12 adapter draws to any window.
+//! What the copy leaves out: Bevy's "compatible with this window's surface", which Bevy itself asks only where the
+//! window is there before the renderer. With winit on a desktop it is not (the window is made as the event loop
+//! starts, after the plugins are built), so there Bevy's own search is this one.
 
 use bevy::anti_alias::dlss::DlssInitPlugin;
 use bevy::prelude::*;
@@ -55,6 +58,7 @@ pub(crate) struct GpuStart;
 impl Plugin for GpuStart {
     fn build(&self, app: &mut App) {
         let render_creation = match start(&WgpuSettings::default()) {
+            Start::NoAdapter => panic!("{NO_ADAPTER}"),
             Start::Bevy => {
                 app.add_plugins(DlssInitPlugin);
                 RenderCreation::default()
@@ -72,9 +76,14 @@ impl Plugin for GpuStart {
     }
 }
 
+/// Bevy's words for a machine without an adapter (its `GPU_NOT_FOUND_ERROR_MESSAGE`).
+const NO_ADAPTER: &str = "Unable to find a GPU! Make sure you have installed required drivers!";
+
 /// How the renderer of a game with DLSS starts on this machine (the module's three roads), with what the log says
 /// of a road that is not Bevy's own: for a renderer made here the adapter too, as Bevy prints the one it chooses.
 pub(crate) enum Start {
+    /// No renderer: the backends asked for have no adapter here.
+    NoAdapter,
     /// Bevy's own start, with its DLSS start-up.
     Bevy,
     /// Bevy's own Vulkan renderer without its DLSS start-up: Vulkan has no NVIDIA card here.
@@ -88,12 +97,12 @@ fn has_nvidia(vendors: impl IntoIterator<Item = u32>) -> bool {
     vendors.into_iter().any(|vendor| vendor == NVIDIA)
 }
 
-/// Which road the renderer of a game with DLSS takes here. [`Start::Bevy`] also where the game without DLSS would
-/// find no adapter at all, and for a game that draws nothing (`backends: None`).
+/// Which road the renderer of a game with DLSS takes here. [`Start::Bevy`] also for a game that draws nothing
+/// (`backends: None`).
 pub(crate) fn start(settings: &WgpuSettings) -> Start {
     let Some(backends) = settings.backends else { return Start::Bevy };
     let instance = wgpu::Instance::new(instance_descriptor(backends, settings));
-    let Some(adapter) = bevy::tasks::block_on(adapter(&instance, backends, settings)) else { return Start::Bevy };
+    let Some(adapter) = bevy::tasks::block_on(adapter(&instance, backends, settings)) else { return Start::NoAdapter };
     let info = adapter.get_info();
     if info.backend == wgpu::Backend::Vulkan {
         // Every Vulkan adapter counts, not the chosen one alone: Bevy chooses its own again, with the window in
@@ -225,6 +234,8 @@ mod tests {
     #[test]
     fn a_game_that_draws_nothing_and_one_that_draws_with_vulkan_are_bevys_to_start() {
         assert!(matches!(start(&WgpuSettings { backends: None, ..default() }), Start::Bevy));
+        // Backends without an adapter are no reason to look among others: the game without DLSS stops there.
+        assert!(matches!(start(&WgpuSettings { backends: Some(Backends::empty()), ..default() }), Start::NoAdapter));
         // On a machine with a Vulkan card: with Bevy's DLSS start-up where one of Vulkan's cards is NVIDIA's, without
         // it where none is. (Where Vulkan finds no card at all the renderer is made here, and this says nothing.)
         let vulkan = WgpuSettings { backends: Some(Backends::VULKAN), ..default() };
@@ -235,7 +246,7 @@ mod tests {
             match start(&vulkan) {
                 Start::Bevy => assert!(nvidia, "DLSS is asked for only where there is an NVIDIA card"),
                 Start::WithoutNvidia(note) => assert!(!nvidia && note.contains("no NVIDIA card"), "{note}"),
-                Start::Elsewhere(..) => panic!("a Vulkan adapter is Bevy's to start"),
+                Start::Elsewhere(..) | Start::NoAdapter => panic!("a Vulkan adapter is Bevy's to start"),
             }
         }
     }
