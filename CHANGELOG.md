@@ -66,6 +66,9 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- Room-scoped distance haze and volumetric light shafts: `PictureTuning::haze` uses Bevy's distance fog, `atmosphere`
+  definitions named after existing trigger volumes override it, and opt-in spot lights produce shafts only while
+  their shadow budget grants a shadow map. Room fog volumes and camera fog are presentation-only; the defaults remain off.
 - NVIDIA DLSS on the 3D picture: the player's setting `graphics.dlss` (`auto`, the default, `off`, `dlaa`, `quality`,
   `balanced`, `performance`, `ultra_performance`; `GraphicsSettings::dlss_choice()`, `shards_settings::DlssChoice`
   and `DlssMode`; `auto` is the mode the game names in `EngineConfig::dlss_auto`, `"dlaa"` unless it says another,

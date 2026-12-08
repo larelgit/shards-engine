@@ -1,5 +1,5 @@
 //! The picture a camera draws ([`PictureTuning`], the `picture` of the `camera` content): its tone
-//! mapping, its bloom and its screen-space ambient occlusion. All are left out by default, and then a
+//! mapping, its bloom, its screen-space ambient occlusion and its distance haze. All are left out by default, and then a
 //! camera keeps what the game spawned it with: a game without a `picture` sees no change.
 //!
 //! Bloom needs the camera to draw in HDR (Bevy's `Hdr`), which moves the tone mapping from each
@@ -31,6 +31,7 @@
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
+use shards_content::color::parse_color;
 
 use super::grading::Grading;
 
@@ -150,6 +151,54 @@ pub enum AntiAliasing {
     Smaa,
 }
 
+/// Linear distance haze in the camera's picture, using Bevy's `DistanceFog`.
+///
+/// ```ron
+/// (color: "#53606c", start: 5.0, end: 65.0)
+/// ```
+#[derive(Reflect, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[reflect(Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct HazeTuning {
+    /// The fog colour in sRGB hex (`#rrggbb`).
+    pub color: String,
+    /// Distance in metres at which fog starts to cover the picture.
+    pub start: f32,
+    /// Distance in metres at which fog is fully opaque.
+    pub end: f32,
+}
+
+impl Default for HazeTuning {
+    fn default() -> Self {
+        Self { color: "#708090".into(), start: 10.0, end: 100.0 }
+    }
+}
+
+impl HazeTuning {
+    /// What is wrong with these numbers, prefixed with the containing field name.
+    pub fn problems(&self, field: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Err(why) = parse_color(&self.color) {
+            out.push(format!("{field}.color: {why}"));
+        }
+        if !(self.start.is_finite() && self.start >= 0.0 && self.start < 1000.0) {
+            out.push(format!("{field}.start: from 0 up to but not including 1000 metres, not {}", self.start));
+        }
+        if !(self.end.is_finite() && self.end > self.start && self.end <= 1000.0) {
+            out.push(format!("{field}.end: above start and at most 1000 metres, not {}", self.end));
+        }
+        out
+    }
+
+    #[cfg(feature = "render")]
+    pub(crate) fn bevy_color(&self) -> Color {
+        match parse_color(&self.color) {
+            Ok([r, g, b, _]) => Color::srgb_u8(r, g, b),
+            Err(_) => Color::BLACK,
+        }
+    }
+}
+
 /// The picture a camera draws: each part left out leaves the camera as the game made it.
 ///
 /// ```ron
@@ -159,6 +208,9 @@ pub enum AntiAliasing {
 #[reflect(Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct PictureTuning {
+    /// Linear distance haze; `None` keeps the camera's own (none by default).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub haze: Option<HazeTuning>,
     /// The tone mapping; `None` keeps the camera's own.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tone_mapping: Option<ToneMapping>,
@@ -190,6 +242,9 @@ impl PictureTuning {
     /// What is wrong with these numbers, one line each; empty when they are fine.
     pub fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
+        if let Some(haze) = &self.haze {
+            out.extend(haze.problems("picture.haze"));
+        }
         if let Some(grading) = &self.grading {
             out.extend(grading.problems("picture.grading"));
         }
@@ -235,12 +290,12 @@ mod render {
     use bevy::anti_alias::smaa::{Smaa, SmaaPreset};
     use bevy::camera::Hdr;
     use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
-    use bevy::pbr::{ScreenSpaceAmbientOcclusion, ScreenSpaceAmbientOcclusionQualityLevel};
+    use bevy::pbr::{DistanceFog, FogFalloff, ScreenSpaceAmbientOcclusion, ScreenSpaceAmbientOcclusionQualityLevel};
     use bevy::post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter};
     use bevy::prelude::*;
     use bevy::render::view::{Msaa, Tonemapping};
 
-    use super::{AntiAliasing, BloomComposite, BloomTuning, SsaoQuality, SsaoTuning, ToneMapping};
+    use super::{AntiAliasing, BloomComposite, BloomTuning, HazeTuning, SsaoQuality, SsaoTuning, ToneMapping};
     use crate::camera::{CameraTuning, FirstPersonCamera, ThirdPersonCamera};
 
     impl ToneMapping {
@@ -256,6 +311,17 @@ mod render {
                 ToneMapping::TonyMcMapface => Tonemapping::TonyMcMapface,
                 ToneMapping::BlenderFilmic => Tonemapping::BlenderFilmic,
                 ToneMapping::KhronosPbrNeutral => Tonemapping::KhronosPbrNeutral,
+            }
+        }
+    }
+
+    impl HazeTuning {
+        pub(crate) fn bevy(&self) -> DistanceFog {
+            DistanceFog {
+                color: self.bevy_color(),
+                directional_light_color: Color::NONE,
+                directional_light_exponent: 1.0,
+                falloff: FogFalloff::Linear { start: self.start, end: self.end },
             }
         }
     }

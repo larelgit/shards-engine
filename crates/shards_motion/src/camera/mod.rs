@@ -25,6 +25,7 @@
 #[cfg(feature = "dlss")]
 pub mod dlss;
 pub mod first_person;
+pub mod atmosphere;
 pub mod grading;
 pub mod lock;
 pub mod math;
@@ -55,7 +56,8 @@ pub use first_person::{
 pub use grading::{grade_drawn_in_full, picture_clock, Grading, GradingBlend, GradingDef, GradingVolume};
 #[cfg(feature = "render")]
 pub use grading::GradingSet;
-pub use picture::{AntiAliasing, BloomComposite, BloomTuning, PictureTuning, SsaoQuality, SsaoTuning, ToneMapping};
+pub use atmosphere::{AtmosphereDef, ShaftsTuning};
+pub use picture::{AntiAliasing, BloomComposite, BloomTuning, HazeTuning, PictureTuning, SsaoQuality, SsaoTuning, ToneMapping};
 pub use tuning::{ArmTuning, AutoCentreTuning, CameraOffsets, CameraTuning, FitTuning, FlickTuning, FramingTuning, TraumaTuning};
 pub use shot::{ShotDef, ShotEnded, ShotKey, ShotPoint, ShotStarted, Shots};
 
@@ -242,6 +244,9 @@ pub(crate) fn plugin(app: &mut App) {
     first_person::plugin(app);
     shot::plugin(app);
     grading::plugin(app);
+    atmosphere::register(app);
+    #[cfg(feature = "render")]
+    atmosphere::plugin(app);
     #[cfg(feature = "render")]
     systems::plugin(app);
 }

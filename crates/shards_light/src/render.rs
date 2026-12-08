@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use ai_core::display::drawn;
 use bevy::light::cluster::GlobalClusterSettings;
-use bevy::light::{PointLight, SpotLight};
+use bevy::light::{PointLight, SpotLight, VolumetricLight};
 use bevy::prelude::*;
 
 use crate::def::LightKind;
@@ -130,6 +130,14 @@ fn spot_of(light: &LightInfo) -> Option<SpotLight> {
     })
 }
 
+fn volumetric_enabled(light: &LightInfo) -> bool {
+    light.casts
+        && light
+            .def
+            .as_ref()
+            .is_some_and(|def| def.volumetric && def.shadows && matches!(def.kind, LightKind::Spot { .. }))
+}
+
 /// Writes the named fields of `want` into `light`, each only where it differs, so that a steady light is never touched
 /// (a write is what sets a component's change flag).
 macro_rules! sync_fields {
@@ -156,11 +164,11 @@ fn set_spot(light: &mut Mut<SpotLight>, want: &SpotLight) {
 fn drive_pictures(
     mut commands: Commands,
     state: Res<LightState>,
-    mut pictures: Query<(Entity, &LightPicture, Option<&mut PointLight>, Option<&mut SpotLight>)>,
+    mut pictures: Query<(Entity, &LightPicture, Option<&mut PointLight>, Option<&mut SpotLight>, Has<VolumetricLight>)>,
 ) {
     let wanted: BTreeMap<Entity, &LightInfo> = state.lights.iter().filter(|l| l.def.is_some()).map(|l| (l.entity, l)).collect();
     let mut covered: Vec<Entity> = Vec::new();
-    for (picture, owner, point, spot) in &mut pictures {
+    for (picture, owner, point, spot, has_volumetric) in &mut pictures {
         let Some(light) = wanted.get(&owner.owner) else {
             commands.entity(picture).despawn();
             continue;
@@ -174,6 +182,13 @@ fn drive_pictures(
             (Some(LightKind::Spot { .. }), None, Some(mut spot)) => {
                 if let Some(want) = spot_of(light) {
                     set_spot(&mut spot, &want);
+                }
+                if volumetric_enabled(light) != has_volumetric {
+                    if volumetric_enabled(light) {
+                        commands.entity(picture).insert(VolumetricLight);
+                    } else {
+                        commands.entity(picture).remove::<VolumetricLight>();
+                    }
                 }
             }
             // Another kind than the picture has: it is made again below.
@@ -195,6 +210,9 @@ fn drive_pictures(
             }
             Some(LightKind::Spot { .. }) => {
                 child.insert(spot_of(light).expect("a spot light has a picture"));
+                if volumetric_enabled(light) {
+                    child.insert(VolumetricLight);
+                }
             }
             None => {}
         }
@@ -285,5 +303,53 @@ mod tests {
         // Seen again, the light gets the component back with its `ExtractedPointLight` (Bevy requires it).
         world.entity_mut(left_behind).insert(extracted());
         assert_eq!(world.get::<PointAndSpotLightViewEntities>(left_behind).map(|v| v.len()), Some(0));
+    }
+
+    #[test]
+    fn a_volumetric_spot_has_no_shaft_without_its_shadow_budget() {
+        fn light(entity: Entity, casts: bool) -> LightInfo {
+            let def = crate::def::LightDef {
+                kind: LightKind::Spot { inner_deg: 20.0, outer_deg: 45.0 },
+                shadows: true,
+                volumetric: true,
+                ..default()
+            };
+            LightInfo {
+                entity,
+                id: "shaft".into(),
+                name: "shaft".into(),
+                key: "shaft".into(),
+                position: Vec3::ZERO,
+                flicker: def.flicker.clone(),
+                level: 1.0,
+                step: None,
+                lumens: def.intensity,
+                srgb: [1.0; 3],
+                wants_shadow: true,
+                casts,
+                distance: Some(0.0),
+                def: Some(def),
+            }
+        }
+
+        let mut world = World::new();
+        let owner = world.spawn_empty().id();
+        world.insert_resource(LightState { lights: vec![light(owner, false)], ..default() });
+        world.run_system_once(drive_pictures).unwrap();
+        world.flush();
+        let picture = world.query::<(Entity, &LightPicture, &SpotLight)>().iter(&world).next().unwrap().0;
+        assert!(world.get::<VolumetricLight>(picture).is_none(), "a shadowless spot cannot make an unoccluded shaft");
+        assert!(!world.get::<SpotLight>(picture).unwrap().shadow_maps_enabled);
+
+        world.resource_mut::<LightState>().lights[0].casts = true;
+        world.run_system_once(drive_pictures).unwrap();
+        world.flush();
+        assert!(world.get::<VolumetricLight>(picture).is_some(), "the shaft appears with its shadow map");
+        assert!(world.get::<SpotLight>(picture).unwrap().shadow_maps_enabled);
+
+        world.resource_mut::<LightState>().lights[0].casts = false;
+        world.run_system_once(drive_pictures).unwrap();
+        world.flush();
+        assert!(world.get::<VolumetricLight>(picture).is_none(), "removing the budgeted shadow removes the shaft");
     }
 }
