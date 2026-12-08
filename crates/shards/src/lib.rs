@@ -53,6 +53,8 @@ mod draws;
 pub mod frame_limit;
 #[cfg(feature = "render")]
 pub mod frames;
+#[cfg(feature = "dlss")]
+mod gpu_start;
 pub mod heavy;
 pub mod modules;
 mod net_wiring;

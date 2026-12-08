@@ -49,7 +49,9 @@ fn headless_is_the_same_plugins_minus_display() {
 fn offscreen_is_the_window_plugins_without_a_window() {
     let offscreen = EnginePlugins::new(EngineConfig { offscreen: true, ..default() }).build();
     assert!(offscreen.enabled::<ScheduleRunnerPlugin>() && !offscreen.enabled::<bevy::winit::WinitPlugin>());
-    assert!(offscreen.enabled::<bevy::render::RenderPlugin>() && offscreen.enabled::<bevy::gizmos_render::GizmoRenderPlugin>());
+    // With DLSS the render plugin is not the group's: the engine adds it at its turn (`shards::gpu_start`).
+    assert!(offscreen.enabled::<bevy::render::RenderPlugin>() != cfg!(feature = "dlss"));
+    assert!(offscreen.enabled::<bevy::gizmos_render::GizmoRenderPlugin>());
     let headless = EnginePlugins::new(EngineConfig { headless: true, ..default() }).build();
     assert!(!headless.enabled::<bevy::gizmos_render::GizmoRenderPlugin>(), "no GPU to draw gizmos with");
     assert!(EngineConfig { offscreen: true, ..default() }.draws() && !EngineConfig { headless: true, ..default() }.draws());

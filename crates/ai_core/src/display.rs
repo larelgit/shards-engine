@@ -38,7 +38,7 @@ pub enum DlssSupport {
     /// Built with it, but not here: no NVIDIA RTX card or too old a driver, a renderer that is not Vulkan, the
     /// DLSS library (`nvngx_dlss.dll`) not beside the program, or a game that draws nothing.
     Unsupported,
-    /// DLSS is there: the cameras draw with it while the setting names a mode.
+    /// DLSS is there: the cameras draw with it while the setting names a mode, or is `auto` and the game names one.
     Supported,
 }
 
@@ -58,8 +58,9 @@ impl DlssSupport {
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DlssState {
     pub support: DlssSupport,
-    /// The mode in force, as the setting names it (`dlaa`, `quality`, ...); `None` while the cameras draw without
-    /// DLSS: the setting is `off`, or DLSS is not there. While it is `Some`, `graphics.render_scale` is not read.
+    /// The mode in force, as the setting names it (`dlaa`, `quality`, ...; under `auto` the mode the game named,
+    /// never `auto`); `None` while the cameras draw without DLSS: the setting is `off`, or DLSS is not there. While
+    /// it is `Some`, `graphics.render_scale` is not read.
     pub mode: Option<&'static str>,
 }
 

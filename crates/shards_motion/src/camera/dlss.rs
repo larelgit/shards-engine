@@ -1,7 +1,9 @@
 //! NVIDIA DLSS on the cameras (the engine's `dlss` feature, Bevy's): the player's `graphics.dlss` onto every 3D
 //! camera with a [`ThirdPersonCamera`] or a [`FirstPersonCamera`], while the machine can (an NVIDIA RTX card, the
 //! Vulkan renderer, `nvngx_dlss.dll` beside the program). `dlaa` anti-aliases the picture at its own resolution;
-//! the other modes draw the world smaller and upscale it. [`DlssState`] says what is there and what is in force.
+//! the other modes draw the world smaller and upscale it; `auto`, the default, is the mode the game names
+//! (`EngineConfig::dlss_auto`) on a machine that can and nothing on one that cannot, so one build serves both.
+//! [`DlssState`] says what is there and what is in force.
 //!
 //! While a camera draws with DLSS it has Bevy's `Dlss` and what that needs (HDR, a depth and a motion vector
 //! prepass, a jittered projection, a mip bias, no MSAA), and neither the content's anti-aliasing pass nor its own
@@ -35,6 +37,7 @@ use bevy::prelude::*;
 use bevy::render::camera::{MipBias, TemporalJitter};
 use bevy::render::view::Msaa;
 use bevy::transform::TransformSystems;
+use shards_core::EngineConfig;
 use shards_settings::{DlssMode, GraphicsSettings};
 
 use super::picture::{PictureSet, Upscaled};
@@ -118,9 +121,12 @@ type Cameras<'w, 's> = Query<
     Drawn,
 >;
 
-/// The mode `graphics.dlss` asks the cameras to draw with: none with `off` or on a machine without DLSS.
-fn asked(settings: Option<&GraphicsSettings>, supported: bool) -> Option<DlssMode> {
-    let asked = settings.map_or(DlssMode::Off, |s| s.dlss_mode());
+/// The mode `graphics.dlss` asks the cameras to draw with: the player's, or under `auto` the game's
+/// (`EngineConfig::dlss_auto`, `dlaa` in an app without the engine's config). None with `off`, on a machine
+/// without DLSS, and in an app without the settings. The one place `auto` becomes a mode.
+fn asked(settings: Option<&GraphicsSettings>, config: Option<&EngineConfig>, supported: bool) -> Option<DlssMode> {
+    let auto = config.and_then(|config| DlssMode::parse(&config.dlss_auto)).unwrap_or(DlssMode::Dlaa);
+    let asked = settings.map_or(DlssMode::Off, |s| s.dlss_choice().mode(auto));
     (supported && asked != DlssMode::Off).then_some(asked)
 }
 
@@ -134,11 +140,12 @@ fn fits(camera: &Camera, projection: &Projection) -> bool {
 /// that the anti-aliasing pass steps aside in the frame DLSS starts and is back in the frame it stops.
 pub(super) fn mark_upscaled(
     settings: Option<Res<GraphicsSettings>>,
+    config: Option<Res<EngineConfig>>,
     supported: Option<Res<DlssSuperResolutionSupported>>,
     cameras: Query<(Entity, &Camera, &Projection, Has<Upscaled>), Drawn>,
     mut commands: Commands,
 ) {
-    let mode = asked(settings.as_deref(), supported.is_some());
+    let mode = asked(settings.as_deref(), config.as_deref(), supported.is_some());
     for (entity, camera, projection, upscaled) in &cameras {
         let draws = mode.is_some() && fits(camera, projection);
         if draws && !upscaled {
@@ -152,13 +159,14 @@ pub(super) fn mark_upscaled(
 /// `Update`, after the content's picture: `graphics.dlss` onto the cameras, and [`DlssState`].
 pub(super) fn apply_dlss(
     settings: Option<Res<GraphicsSettings>>,
+    config: Option<Res<EngineConfig>>,
     supported: Option<Res<DlssSuperResolutionSupported>>,
     mut state: ResMut<DlssState>,
     cameras: Cameras,
     mut commands: Commands,
 ) {
     let support = if supported.is_some() { DlssSupport::Supported } else { DlssSupport::Unsupported };
-    let mode = asked(settings.as_deref(), supported.is_some());
+    let mode = asked(settings.as_deref(), config.as_deref(), supported.is_some());
     let mut drawing = false;
     for (entity, camera, projection, has_dlss, set, left, bloom, picture, (hdr, depth, motion, jitter, own_bias, msaa)) in &cameras {
         let size = camera.physical_viewport_size().unwrap_or_default();
@@ -387,12 +395,13 @@ mod tests {
     use bevy::anti_alias::smaa::Smaa;
     use bevy::camera::{ComputedCameraValues, RenderTargetInfo};
 
-    /// A game that can draw with DLSS, and a camera that draws a picture of `size` pixels.
+    /// A game that can draw with DLSS, whose player turned it off, and a camera that draws a picture of `size`
+    /// pixels.
     fn game(size: UVec2) -> (App, Entity) {
         let mut app = App::new();
         app.init_resource::<CameraTuning>()
             .init_resource::<DlssState>()
-            .insert_resource(GraphicsSettings::default())
+            .insert_resource(GraphicsSettings { dlss: "off".into(), ..default() })
             .insert_resource(DlssSuperResolutionSupported)
             .add_systems(Update, (mark_upscaled, apply_picture, apply_dlss).chain())
             .add_systems(PostUpdate, forget_stale_frames);
@@ -428,7 +437,7 @@ mod tests {
     fn the_setting_puts_dlss_on_a_camera_with_what_it_needs_and_off_gives_the_camera_back() {
         let (mut app, camera) = game(HD);
         app.world_mut().entity_mut(camera).insert(Msaa::Sample4);
-        assert!(mode(&app, camera).is_none(), "off by default");
+        assert!(mode(&app, camera).is_none(), "off draws without");
         assert_eq!(*app.world().resource::<DlssState>(), DlssState { support: DlssSupport::Supported, mode: None });
 
         set(&mut app, "quality");
@@ -519,6 +528,36 @@ mod tests {
         assert_eq!(app.world().get::<Msaa>(camera), Some(&Msaa::Off), "the SSAO still needs it off");
         picture(&mut app, PictureTuning::default());
         assert_eq!(app.world().get::<Msaa>(camera), Some(&Msaa::Sample4), "and gives back the camera's own, which DLSS had kept");
+    }
+
+    #[test]
+    fn auto_is_the_games_mode_on_a_machine_with_dlss_and_nothing_on_one_without() {
+        assert_eq!(GraphicsSettings::default().dlss, "auto", "what a player who chose nothing has");
+        let (mut app, camera) = game(HD);
+        set(&mut app, "auto");
+        assert_eq!(mode(&app, camera), Some(DlssPerfQualityMode::Dlaa), "the engine's own, in an app without the engine's config");
+        assert_eq!(app.world().resource::<DlssState>().mode, Some("dlaa"), "what is in force is a mode, never `auto`");
+        assert_eq!(app.world().get::<DlssSet>(camera).unwrap().mode, DlssMode::Dlaa);
+
+        app.insert_resource(EngineConfig { dlss_auto: "quality".into(), ..default() });
+        app.update();
+        assert_eq!(mode(&app, camera), Some(DlssPerfQualityMode::Quality), "the mode the game names");
+        assert_eq!(app.world().resource::<DlssState>().mode, Some("quality"));
+        set(&mut app, "performance");
+        assert_eq!(mode(&app, camera), Some(DlssPerfQualityMode::Performance), "a player's own choice is not the game's to change");
+        set(&mut app, "auto");
+
+        app.world_mut().resource_mut::<EngineConfig>().dlss_auto = "off".into();
+        app.update();
+        assert!(mode(&app, camera).is_none() && app.world().get::<Upscaled>(camera).is_none(), "a game whose players turn it on themselves");
+        assert_eq!(*app.world().resource::<DlssState>(), DlssState { support: DlssSupport::Supported, mode: None });
+
+        app.world_mut().resource_mut::<EngineConfig>().dlss_auto = "quality".into();
+        app.world_mut().remove_resource::<DlssSuperResolutionSupported>();
+        app.update();
+        assert!(mode(&app, camera).is_none() && app.world().get::<Upscaled>(camera).is_none(), "the same build on a machine without DLSS");
+        assert_eq!(*app.world().resource::<DlssState>(), DlssState { support: DlssSupport::Unsupported, mode: None });
+        assert_eq!(app.world().resource::<GraphicsSettings>().dlss, "auto", "and the setting is as it was");
     }
 
     #[test]

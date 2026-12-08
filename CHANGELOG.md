@@ -66,8 +66,10 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
-- NVIDIA DLSS on the 3D picture: the player's setting `graphics.dlss` (`off`, the default, `dlaa`, `quality`,
-  `balanced`, `performance`, `ultra_performance`; `GraphicsSettings::dlss_mode()`, `shards_settings::DlssMode`) and
+- NVIDIA DLSS on the 3D picture: the player's setting `graphics.dlss` (`auto`, the default, `off`, `dlaa`, `quality`,
+  `balanced`, `performance`, `ultra_performance`; `GraphicsSettings::dlss_choice()`, `shards_settings::DlssChoice`
+  and `DlssMode`; `auto` is the mode the game names in `EngineConfig::dlss_auto`, `"dlaa"` unless it says another,
+  on a machine that has DLSS, and nothing on one that has not, so a game has one build for all its players) and
   the feature `dlss` of `shards` (and of `shards_motion`, `sandbox` and the template), which is Bevy's `dlss`
   (`dlss_wgpu`). The feature is never in a default build: it needs NVIDIA's DLSS SDK, the Vulkan headers and libclang
   to build (`DLSS_SDK`, `VULKAN_SDK`, `LIBCLANG_PATH`; the manual's "NVIDIA DLSS" in "Settings (E8.6)"), and CI builds
@@ -84,8 +86,19 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   the picture without DLSS only as `dlaa` does (measured in a game: 0.6 % of 16-pixel blocks moved in `quality` and
   `performance`, against 4.7 % and 13.9 % uncorrected). `ai/status` → `display.dlss` (`{"support": "not_built" |
   "unsupported" | "supported", "mode"}`, `ai_core::display::DlssState`) says what is there and what is in force
-  (`mode` only while a camera draws with it). A build with the feature draws on Vulkan wherever Vulkan starts: a
-  machine whose Vulkan finds no card does not start, where a build without would draw with DX12.
+  (`mode` only while a camera draws with it, and never `auto`). A build with the feature starts wherever a build
+  without it does (`shards::gpu_start`): Bevy's DLSS start-up makes a Vulkan renderer wherever a Vulkan instance
+  comes up, whatever the backends asked for, and stops with `Unable to find a GPU` where Vulkan has no card for the
+  game; so the engine first asks for the adapter a build without the feature would take, and where that is not a
+  Vulkan one (a machine without a Vulkan card, `WGPU_BACKEND=dx12`, `WGPU_FORCE_FALLBACK_ADAPTER=1`) hands Bevy that
+  adapter's renderer ready-made (`RenderCreation::Manual`), where the game draws without DLSS and says so in its
+  log. Where it is a Vulkan one and none of Vulkan's cards is NVIDIA's, Bevy's DLSS start-up (`DlssInitPlugin`) is
+  left out, so that NVIDIA's library is never called on a machine without an NVIDIA card. The adapter is asked for
+  at the render plugin's turn and not as the plugin group is put together (`gpu_start::GpuStart`, which adds Bevy's
+  `RenderPlugin` and `DlssInitPlugin` in the group's stead: setting or disabling either on `EnginePlugins` changes
+  nothing in a build with the feature that draws), so a game played on Steam has started Steam before its graphics
+  device is made. The instance's and the device's descriptors there are copied from Bevy 0.20 (private in it): the module says
+  what to compare again at another Bevy. `shards` depends on `wgpu` directly for it, with the feature only.
   `EngineConfig::dlss_project` is the game's id for NVIDIA (a UUID as text; without it one is made from the title).
   A build with the feature starts `--headless` as any other (Bevy's DLSS plugin, which stops a game without a
   renderer, is left out there). `shards package --features LIST` builds the package with more of the game's features,
@@ -94,11 +107,14 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   `--target`, so that `+crt-static` reaches build scripts too: `dlss_wgpu`'s takes the one of NVIDIA's two libraries
   that is for the C runtime it was itself built with, and with `--target` the program did not link (`unresolved
   external symbol __imp_isalpha`; `CARGO_BUILD_TARGET` is left out of that build, and a `build.target` in the game's
-  `.cargo/config.toml`, which cargo cannot unname, is what a failed build then names). Presentation only: nothing is in a snapshot or a replay. **Breaking:** an `EngineConfig` written without `..default()` needs the new `dlss_project`, a
+  `.cargo/config.toml`, which cargo cannot unname, is what a failed build then names). Presentation only: nothing is in a snapshot or a replay. **Breaking:** an `EngineConfig` written without `..default()` needs the new `dlss_project` and `dlss_auto`, a
   `GraphicsSettings` the new `dlss`; `display` in `ai/status` has the new key `dlss`. `Cargo.lock` gains the crates
   of Bevy's optional `dlss` (`dlss_wgpu`, `bindgen` and theirs: built only with the feature) and keeps `prettyplease`
-  at 0.2.37 for `bindgen`. Tests: `camera::dlss` (+10, with the feature), `camera::picture` (+1: an upscaled camera
-  has no anti-aliasing pass and gets back the one it would have), `plugins` (+1, with the feature: the game's id),
+  at 0.2.37 for `bindgen`. Tests: `camera::dlss` (+11, with the feature), `camera::picture` (+1: an upscaled camera
+  has no anti-aliasing pass and gets back the one it would have), `plugins` (+2, with the feature: the game's id; and with `steam` too, the renderer found at the render plugin's
+  turn, after Steam),
+  `gpu_start` (+3, with the feature, on Windows: a renderer of another backend where Vulkan is not asked for, DLSS
+  asked for only where a Vulkan card is NVIDIA's),
   `shards_cli::package` (+3: more features, NVIDIA's library from the SDK the build linked, a game with DLSS built
   without a target on Windows), the headless `display`
   of `crates/shards/tests/engine.rs`.
