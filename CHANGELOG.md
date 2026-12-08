@@ -76,7 +76,8 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   the world camera, so the opted-in lights colour the haze with their own colours across the whole map and not only in
   rooms with `shafts`. A room's `shafts` replace it inside the trigger (`shafts: None` keeps it, a `density` of `0.0`
   switches it off there) and the two cross-fade over `scatter.blend_s`, with the haze colour and the uniform
-  in-scatter. Presentation-only and off by default.
+  in-scatter. The volume is placed after the transforms are propagated, at the world camera that draws, and only the
+  trigger the player is in selects a room. Presentation-only and off by default.
 - NVIDIA DLSS on the 3D picture: the player's setting `graphics.dlss` (`auto`, the default, `off`, `dlaa`, `quality`,
   `balanced`, `performance`, `ultra_performance`; `GraphicsSettings::dlss_choice()`, `shards_settings::DlssChoice`
   and `DlssMode`; `auto` is the mode the game names in `EngineConfig::dlss_auto`, `"dlaa"` unless it says another,

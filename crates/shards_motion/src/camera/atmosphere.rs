@@ -114,12 +114,19 @@ impl Default for ShaftsTuning {
 
 #[cfg(feature = "render")]
 pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<AtmosphereClock>().add_systems(
-        Update,
-        (tick_atmosphere_clock, apply_atmosphere, update_fog_volumes)
-            .chain()
-            .run_if(ai_core::display::drawn),
-    );
+    app.init_resource::<AtmosphereClock>()
+        .add_systems(
+            Update,
+            (tick_atmosphere_clock, apply_atmosphere, update_fog_volumes)
+                .chain()
+                .run_if(ai_core::display::drawn),
+        )
+        .add_systems(
+            PostUpdate,
+            follow_world_camera
+                .after(bevy::transform::TransformSystems::Propagate)
+                .run_if(ai_core::display::drawn),
+        );
 }
 
 pub(crate) fn register(app: &mut App) {
@@ -189,7 +196,7 @@ struct ScatterFogVolume {
 type WorldCameras<'w, 's> = Query<
     'w,
     's,
-    (Entity, &'static GlobalTransform),
+    (&'static GlobalTransform, &'static Camera),
     (
         With<Camera3d>,
         Or<(
@@ -198,6 +205,15 @@ type WorldCameras<'w, 's> = Query<
         )>,
     ),
 >;
+
+/// Where the map-wide scatter is centred: the first world camera that draws.
+#[cfg(feature = "render")]
+fn scatter_centre(cameras: &WorldCameras) -> Option<Vec3> {
+    cameras
+        .iter()
+        .find(|(_, camera)| camera.is_active)
+        .map(|(global, _)| global.translation())
+}
 
 #[cfg(feature = "render")]
 type AtmosphereCameras<'w, 's> = Query<
@@ -230,14 +246,14 @@ fn active_from_entities(
     db: &shards_content::ContentDb,
     volumes: &Query<&Volume>,
     state: &MotionState,
-) -> Option<String> {
+) -> Option<(Entity, String)> {
     state
         .volumes
         .iter()
-        .filter_map(|entity| volumes.get(*entity).ok())
-        .filter_map(|volume| match &volume.kind {
+        .filter_map(|entity| Some((*entity, volumes.get(*entity).ok()?)))
+        .filter_map(|(entity, volume)| match &volume.kind {
             VolumeKind::Trigger { name } if atmosphere(db, name).is_some() => {
-                Some(name.clone())
+                Some((entity, name.clone()))
             }
             _ => None,
         })
@@ -249,12 +265,12 @@ fn active_at_camera(
     db: &shards_content::ContentDb,
     world: &PhysicsWorld,
     at: Vec3,
-) -> Option<String> {
+) -> Option<(Entity, String)> {
     world
         .volumes_at(at, None)
         .into_iter()
-        .filter_map(|(_, kind)| match kind {
-            VolumeKind::Trigger { name } if atmosphere(db, &name).is_some() => Some(name),
+        .filter_map(|(entity, kind)| match kind {
+            VolumeKind::Trigger { name } if atmosphere(db, &name).is_some() => Some((entity, name)),
             _ => None,
         })
         .next_back()
@@ -345,8 +361,8 @@ fn apply_atmosphere(
                     .and_then(|world| active_at_camera(db, world, transform.translation())),
             };
             active
-                .as_deref()
-                .and_then(|id| atmosphere(db, id))
+                .as_ref()
+                .and_then(|(_, id)| atmosphere(db, id))
         });
         // A haze or a volumetric fog this system already put on the camera is what it eases from.
         let haze = room
@@ -468,6 +484,28 @@ fn soft_edge_density() -> Image {
 }
 
 #[cfg(feature = "render")]
+type ScatterVolumes<'w, 's> =
+    Query<'w, 's, (&'static mut Transform, &'static mut GlobalTransform), (With<ScatterFogVolume>, Without<Camera3d>)>;
+
+/// `PostUpdate`, once the transforms are propagated: the map-wide volume stands at the pose the camera draws this
+/// frame. The camera is placed after `Update`, so `update_fog_volumes` saw last frame's pose and a cut would leave
+/// the volume behind for a frame. The volume has no parent, so its two transforms are set together.
+#[cfg(feature = "render")]
+fn follow_world_camera(cameras: WorldCameras, mut volumes: ScatterVolumes) {
+    let Some(at) = scatter_centre(&cameras) else {
+        return;
+    };
+    for (mut transform, mut global) in &mut volumes {
+        if transform.translation != at {
+            transform.translation = at;
+        }
+        if global.translation() != at {
+            *global = GlobalTransform::from(*transform);
+        }
+    }
+}
+
+#[cfg(feature = "render")]
 fn scatter_of(tuning: &crate::camera::CameraTuning) -> Option<&super::ScatterTuning> {
     tuning.picture.scatter.as_ref().filter(|scatter| scatter.problems("scatter").is_empty())
 }
@@ -501,7 +539,7 @@ fn update_fog_volumes(
         scatter.map_or(0.0, |scatter| scatter.blend_s),
     );
     let db = db.as_deref();
-    let camera_at = cameras.iter().next().map(|(_, camera)| camera.translation());
+    let camera_at = scatter_centre(&cameras);
     let active = db.and_then(|db| match players.iter().next() {
         Some(state) => active_from_entities(db, &volumes, state),
         None => camera_at.and_then(|at| {
@@ -534,13 +572,14 @@ fn update_fog_volumes(
             .color
             .as_deref()
             .map_or_else(|| def.haze.bevy_color(), super::picture::srgb);
-        let is_active = active.as_deref() == Some(name.as_str());
+        // By entity: two triggers may share a name, and only the one the player is in is the room.
+        let is_active = active.as_ref().is_some_and(|(entity, _)| *entity == owner);
         wanted.insert(owner, (is_active, transform, color, shafts));
     }
     // The active room's own scatter takes the place of the map-wide one, or switches it off (a density of 0).
     let room_covers = active
-        .as_deref()
-        .and_then(|id| db.and_then(|db| atmosphere(db, id)))
+        .as_ref()
+        .and_then(|(_, id)| db.and_then(|db| atmosphere(db, id)))
         .and_then(|def| def.shafts.as_ref())
         .is_some_and(|shafts| shafts.density <= 0.0 || wanted.values().any(|room| room.0));
     for (entity, mut room, mut transform, mut fog) in &mut existing {
@@ -1109,6 +1148,48 @@ mod tests {
             stand.pass(0.1);
             assert!(stand.map_wide().is_empty());
             assert!(stand.app.world().get::<VolumetricFog>(stand.camera).is_none());
+        }
+
+        #[test]
+        fn two_triggers_with_one_name_are_one_room_only_where_the_player_is() {
+            let mut stand = stand(0.0);
+            let twin = room(&mut stand.app, "in_pit", 2.0);
+            stand.enter(Some(twin));
+            stand.pass(0.1);
+            let owners: Vec<_> = {
+                let mut rooms = stand.app.world_mut().query::<&RoomFogVolume>();
+                rooms.iter(stand.app.world()).map(|room| room.owner).collect()
+            };
+            assert_eq!(owners, [twin], "the other trigger of the same name draws nothing");
+        }
+
+        #[test]
+        fn the_scatter_is_centred_on_a_world_camera_that_draws() {
+            let mut stand = stand(0.0);
+            stand.app.world_mut().get_mut::<Camera>(stand.camera).unwrap().is_active = false;
+            stand.app.world_mut().spawn((
+                Camera3d::default(),
+                FirstPersonCamera::default(),
+                GlobalTransform::from_xyz(50.0, 1.0, 0.0),
+            ));
+            stand.pass(0.1);
+            assert_eq!(stand.map_wide()[0].2.translation, Vec3::new(50.0, 1.0, 0.0));
+        }
+
+        #[test]
+        fn the_volume_is_placed_at_the_pose_the_camera_draws_after_the_transforms_are_propagated() {
+            let mut app = App::new();
+            app.add_systems(Update, follow_world_camera);
+            app.world_mut().spawn((Camera3d::default(), FirstPersonCamera::default(), GlobalTransform::from_xyz(80.0, 3.0, -9.0)));
+            let volume = app
+                .world_mut()
+                .spawn((ScatterFogVolume { weight: 1.0 }, Transform::from_scale(Vec3::splat(40.0)), GlobalTransform::default()))
+                .id();
+            app.update();
+            let at = Vec3::new(80.0, 3.0, -9.0);
+            assert_eq!(app.world().get::<Transform>(volume).unwrap().translation, at);
+            assert_eq!(app.world().get::<GlobalTransform>(volume).unwrap().translation(), at);
+            assert_eq!(app.world().get::<GlobalTransform>(volume).unwrap().scale(), Vec3::splat(40.0));
         }
     }
 }
