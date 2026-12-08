@@ -8,7 +8,7 @@
 //! it stops with "Unable to find a GPU", though the same game built without DLSS draws there with DirectX 12; and
 //! it runs NVIDIA's library on a machine with no NVIDIA card in it. So before Bevy starts its renderer a game with
 //! DLSS asks what a game without it asks, every backend the settings name with the same preferences, and takes
-//! one of three roads ([`start`]):
+//! one of three roads ([`start`], which [`GpuStart`] takes):
 //!
 //! * **A Vulkan adapter, and an NVIDIA card among Vulkan's**: nothing changes. Bevy starts as it does, and DLSS is
 //!   there where the card and its driver have it.
@@ -21,6 +21,13 @@
 //! With no adapter at all nothing changes, and Bevy says so in its own words. So a game with DLSS starts wherever
 //! the game without it does, on the adapter that one would have taken.
 //!
+//! **When.** At the render plugin's turn, and not as the engine's plugin group is put together: nothing of the
+//! graphics card is touched before the plugins before it are built. The log is there by then, and so is Steam in a
+//! game played on it (`shards_steam::SteamClientPlugin`), whose overlay hooks the graphics device as it is made. So
+//! in a game with DLSS that draws, the group's own `RenderPlugin` and `DlssInitPlugin` are left out, and
+//! [`GpuStart`], in the render plugin's place, adds them when it knows the road. A game that sets or disables
+//! either of the two on the engine's group changes nothing in such a build.
+//!
 //! **Copied from Bevy 0.20** (`bevy_render::renderer::initialize_renderer` and `find_adapter_by_name`, and the
 //! instance flags of `WgpuSettings::default` as a build without `raw_vulkan_init` has them): the instance's
 //! descriptor, how an adapter is chosen and the device's descriptor. Bevy keeps them private. **Compare them again
@@ -30,32 +37,50 @@
 //! What the copy leaves out: the adapter is asked for before the window exists, so without Bevy's "compatible
 //! with this window's surface". On Windows a DirectX 12 adapter draws to any window.
 
+use bevy::anti_alias::dlss::DlssInitPlugin;
 use bevy::prelude::*;
 use bevy::render::renderer::raw_vulkan_init::AdditionalVulkanFeatures;
 use bevy::render::renderer::{RenderAdapter, RenderAdapterInfo, RenderDevice, RenderInstance, RenderQueue};
 use bevy::render::settings::{Backends, InstanceFlags, RenderCreation, WgpuSettings, WgpuSettingsPriority};
+use bevy::render::RenderPlugin;
 
 /// NVIDIA's PCI vendor id, as a graphics adapter reports it.
 const NVIDIA: u32 = 0x10DE;
 
-/// How the renderer of a game with DLSS starts on this machine (the module's three roads).
+/// The renderer of a game with DLSS that draws, in `RenderPlugin`'s place in the engine's plugin group (which
+/// leaves out its own `RenderPlugin` and `DlssInitPlugin`): finds the road as it is built (the module's "When"),
+/// and adds Bevy's two plugins as that road has them.
+pub(crate) struct GpuStart;
+
+impl Plugin for GpuStart {
+    fn build(&self, app: &mut App) {
+        let render_creation = match start(&WgpuSettings::default()) {
+            Start::Bevy => {
+                app.add_plugins(DlssInitPlugin);
+                RenderCreation::default()
+            }
+            Start::WithoutNvidia(note) => {
+                info!("{note}");
+                RenderCreation::default()
+            }
+            Start::Elsewhere(creation, note) => {
+                info!("{note}");
+                *creation
+            }
+        };
+        app.add_plugins(RenderPlugin { render_creation, ..default() });
+    }
+}
+
+/// How the renderer of a game with DLSS starts on this machine (the module's three roads), with what the log says
+/// of a road that is not Bevy's own: for a renderer made here the adapter too, as Bevy prints the one it chooses.
 pub(crate) enum Start {
     /// Bevy's own start, with its DLSS start-up.
     Bevy,
     /// Bevy's own Vulkan renderer without its DLSS start-up: Vulkan has no NVIDIA card here.
-    WithoutNvidia(StartNote),
+    WithoutNvidia(String),
     /// A renderer of another backend, made here.
-    Elsewhere(Box<RenderCreation>, StartNote),
-}
-
-/// Says in the log, once the log is there, what [`start`] found and did: for a renderer made here the adapter too,
-/// as Bevy prints the one it chooses itself.
-pub(crate) struct StartNote(String);
-
-impl Plugin for StartNote {
-    fn build(&self, _: &mut App) {
-        info!("{}", self.0);
-    }
+    Elsewhere(Box<RenderCreation>, String),
 }
 
 /// Whether Bevy's DLSS start-up has anything to ask on a machine whose Vulkan adapters are of these vendors.
@@ -77,14 +102,14 @@ pub(crate) fn start(settings: &WgpuSettings) -> Start {
         return if has_nvidia(vendors) {
             Start::Bevy
         } else {
-            Start::WithoutNvidia(StartNote("Vulkan has no NVIDIA card here: NVIDIA DLSS is not asked for".to_owned()))
+            Start::WithoutNvidia("Vulkan has no NVIDIA card here: NVIDIA DLSS is not asked for".to_owned())
         };
     }
     let (device, queue) = match bevy::tasks::block_on(adapter.request_device(&device_descriptor(&adapter, &info, settings))) {
         Ok(made) => made,
         Err(error) => panic!("the graphics adapter {} ({:?}) gave no device: {error}", info.name, info.backend),
     };
-    let note = StartNote(format!("{info:?}\nThe game's adapter here is not a Vulkan one: it draws with {:?}, and without NVIDIA DLSS", info.backend));
+    let note = format!("{info:?}\nThe game's adapter here is not a Vulkan one: it draws with {:?}, and without NVIDIA DLSS", info.backend);
     let creation = RenderCreation::manual(
         RenderDevice::from(device),
         RenderQueue::new(queue),
@@ -194,7 +219,7 @@ mod tests {
         let RenderCreation::Manual(resources) = &*creation else { panic!("a renderer made here is handed over ready-made") };
         assert_eq!(resources.2.backend, wgpu::Backend::Dx12);
         assert!(!resources.5.has::<bevy::anti_alias::dlss::DlssSuperResolutionSupported>(), "no DLSS without Vulkan");
-        assert!(note.0.contains("Dx12"), "{}", note.0);
+        assert!(note.contains("Dx12"), "{note}");
     }
 
     #[test]
@@ -209,7 +234,7 @@ mod tests {
             let nvidia = has_nvidia(cards.iter().map(|card| card.get_info().vendor));
             match start(&vulkan) {
                 Start::Bevy => assert!(nvidia, "DLSS is asked for only where there is an NVIDIA card"),
-                Start::WithoutNvidia(note) => assert!(!nvidia && note.0.contains("no NVIDIA card"), "{}", note.0),
+                Start::WithoutNvidia(note) => assert!(!nvidia && note.contains("no NVIDIA card"), "{note}"),
                 Start::Elsewhere(..) => panic!("a Vulkan adapter is Bevy's to start"),
             }
         }

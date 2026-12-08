@@ -53,7 +53,10 @@ use crate::TileLevelsPlugin;
 /// [`EngineConfig::embedded`] does the same for a game beside another in one process, but
 /// keeps its BRP port, and its log lines go to its own journal.
 ///
-/// A plugin group: a game can still `.set(...)` or `.disable::<...>()` single plugins.
+/// A plugin group: a game can still `.set(...)` or `.disable::<...>()` single plugins. (Two are not the group's in a
+/// game built with the `dlss` feature that draws: `RenderPlugin` and Bevy's `DlssInitPlugin` are added at the render
+/// plugin's turn by the engine, which finds there which renderer the machine has, `gpu_start`. Setting or disabling
+/// either on the group changes nothing in such a build.)
 pub struct EnginePlugins {
     config: EngineConfig,
 }
@@ -110,24 +113,15 @@ impl PluginGroup for EnginePlugins {
             group = group.add(EmbeddedLogCapture);
         }
         // A game with DLSS starts wherever the game without it does (`gpu_start`): Bevy's DLSS start-up only where
-        // Vulkan has an NVIDIA card, and where the game's adapter is not a Vulkan one, a renderer made here.
+        // Vulkan has an NVIDIA card, and where the game's adapter is not a Vulkan one, a renderer made here. Which of
+        // these the machine is, is found at the render plugin's turn and not here, where nothing of the graphics card
+        // is touched: Steam (below) has started by then, and its overlay hooks the device as it is made. So Bevy's
+        // two plugins are left out of the group, and `GpuStart`, in the render plugin's place, adds them.
         #[cfg(feature = "dlss")]
         if config.offscreen || !headless {
-            use crate::gpu_start::Start;
             use bevy::anti_alias::dlss::DlssInitPlugin;
-            use bevy::render::{settings::WgpuSettings, RenderPlugin};
-            match crate::gpu_start::start(&WgpuSettings::default()) {
-                Start::Bevy => {}
-                Start::WithoutNvidia(note) => {
-                    if group.contains::<DlssInitPlugin>() {
-                        group = group.disable::<DlssInitPlugin>();
-                    }
-                    group = group.add(note);
-                }
-                Start::Elsewhere(creation, note) => {
-                    group = group.set(RenderPlugin { render_creation: *creation, ..default() }).add(note);
-                }
-            }
+            use bevy::render::RenderPlugin;
+            group = group.disable::<DlssInitPlugin>().disable::<RenderPlugin>().add_before::<RenderPlugin>(crate::gpu_start::GpuStart);
         }
         // Bevy's DLSS start-up reads the game's id as the renderer is made, headless too.
         #[cfg(feature = "dlss")]
@@ -514,5 +508,42 @@ mod tests {
         app.update();
         let steam = app.world().resource::<shards_steam::Steam>();
         assert_eq!((steam.kind(), steam.unavailable().as_deref()), ("none", Some(shards_steam::NO_SDK)));
+    }
+
+    /// With DLSS, which renderer the machine has is found at the render plugin's turn (`gpu_start::GpuStart`) and not
+    /// as the plugin group is put together: a game played on Steam has started Steam by then, whose overlay hooks
+    /// the graphics device as it is made. This makes a real renderer, as the engine's tests of a picture do.
+    #[cfg(all(feature = "dlss", feature = "steam", not(feature = "steam_sdk")))]
+    #[test]
+    fn a_game_with_dlss_finds_its_renderer_at_the_render_plugins_turn_after_steam() {
+        use crate::gpu_start::GpuStart;
+        use bevy::anti_alias::dlss::DlssInitPlugin;
+        use bevy::render::RenderPlugin;
+        #[derive(Resource)]
+        struct BuiltBefore {
+            steam: bool,
+            renderer: bool,
+        }
+        struct Probe;
+        impl Plugin for Probe {
+            fn build(&self, app: &mut App) {
+                let steam = app.is_plugin_added::<shards_steam::SteamClientPlugin>();
+                let renderer = app.is_plugin_added::<RenderPlugin>() || app.is_plugin_added::<DlssInitPlugin>();
+                app.insert_resource(BuiltBefore { steam, renderer });
+            }
+        }
+        let steam = shards_core::SteamLaunch { connect: true, ..default() };
+        let config = EngineConfig { offscreen: true, steam, ..crate::testing::config() };
+        let group = EnginePlugins::new(config).build();
+        assert!(!group.enabled::<RenderPlugin>() && !group.enabled::<DlssInitPlugin>(), "the group starts no renderer itself");
+        assert!(group.enabled::<GpuStart>() && group.enabled::<DlssProject>(), "the engine does, with the game's id for NVIDIA");
+        let mut app = App::new();
+        app.add_plugins(group.add_before::<GpuStart>(Probe));
+        let seen = app.world().resource::<BuiltBefore>();
+        assert!(seen.steam && !seen.renderer, "Steam first, and no renderer before the engine's turn");
+        assert!(app.is_plugin_added::<RenderPlugin>(), "then the renderer");
+        // A headless game has no renderer to find: Bevy's plugins are the group's own there.
+        let headless = EnginePlugins::new(crate::testing::config()).build();
+        assert!(headless.enabled::<RenderPlugin>() && !headless.contains::<GpuStart>());
     }
 }

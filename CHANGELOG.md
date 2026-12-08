@@ -93,7 +93,11 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   Vulkan one (a machine without a Vulkan card, `WGPU_BACKEND=dx12`, `WGPU_FORCE_FALLBACK_ADAPTER=1`) hands Bevy that
   adapter's renderer ready-made (`RenderCreation::Manual`), where the game draws without DLSS and says so in its
   log. Where it is a Vulkan one and none of Vulkan's cards is NVIDIA's, Bevy's DLSS start-up (`DlssInitPlugin`) is
-  left out, so that NVIDIA's library is never called on a machine without an NVIDIA card. The instance's and the device's descriptors there are copied from Bevy 0.20 (private in it): the module says
+  left out, so that NVIDIA's library is never called on a machine without an NVIDIA card. The adapter is asked for
+  at the render plugin's turn and not as the plugin group is put together (`gpu_start::GpuStart`, which adds Bevy's
+  `RenderPlugin` and `DlssInitPlugin` in the group's stead: setting or disabling either on `EnginePlugins` changes
+  nothing in a build with the feature that draws), so a game played on Steam has started Steam before its graphics
+  device is made. The instance's and the device's descriptors there are copied from Bevy 0.20 (private in it): the module says
   what to compare again at another Bevy. `shards` depends on `wgpu` directly for it, with the feature only.
   `EngineConfig::dlss_project` is the game's id for NVIDIA (a UUID as text; without it one is made from the title).
   A build with the feature starts `--headless` as any other (Bevy's DLSS plugin, which stops a game without a
@@ -107,7 +111,8 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   `GraphicsSettings` the new `dlss`; `display` in `ai/status` has the new key `dlss`. `Cargo.lock` gains the crates
   of Bevy's optional `dlss` (`dlss_wgpu`, `bindgen` and theirs: built only with the feature) and keeps `prettyplease`
   at 0.2.37 for `bindgen`. Tests: `camera::dlss` (+11, with the feature), `camera::picture` (+1: an upscaled camera
-  has no anti-aliasing pass and gets back the one it would have), `plugins` (+1, with the feature: the game's id),
+  has no anti-aliasing pass and gets back the one it would have), `plugins` (+2, with the feature: the game's id; and with `steam` too, the renderer found at the render plugin's
+  turn, after Steam),
   `gpu_start` (+3, with the feature, on Windows: a renderer of another backend where Vulkan is not asked for, DLSS
   asked for only where a Vulkan card is NVIDIA's),
   `shards_cli::package` (+3: more features, NVIDIA's library from the SDK the build linked, a game with DLSS built
