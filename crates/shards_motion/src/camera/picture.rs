@@ -1,5 +1,5 @@
 //! The picture a camera draws ([`PictureTuning`], the `picture` of the `camera` content): its tone
-//! mapping, its bloom and its screen-space ambient occlusion. All are left out by default, and then a
+//! mapping, its bloom, its screen-space ambient occlusion and its distance haze. All are left out by default, and then a
 //! camera keeps what the game spawned it with: a game without a `picture` sees no change.
 //!
 //! Bloom needs the camera to draw in HDR (Bevy's `Hdr`), which moves the tone mapping from each
@@ -31,6 +31,7 @@
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
+use shards_content::color::parse_color;
 
 use super::grading::Grading;
 
@@ -150,6 +151,134 @@ pub enum AntiAliasing {
     Smaa,
 }
 
+/// Linear distance haze in the camera's picture, using Bevy's `DistanceFog`.
+///
+/// ```ron
+/// (color: "#53606c", start: 5.0, end: 65.0)
+/// ```
+#[derive(Reflect, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[reflect(Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct HazeTuning {
+    /// The fog colour in sRGB hex (`#rrggbb`).
+    pub color: String,
+    /// Distance in metres at which fog starts to cover the picture.
+    pub start: f32,
+    /// Distance in metres at which fog is fully opaque.
+    pub end: f32,
+}
+
+impl Default for HazeTuning {
+    fn default() -> Self {
+        Self { color: "#708090".into(), start: 10.0, end: 100.0 }
+    }
+}
+
+impl HazeTuning {
+    /// What is wrong with these numbers, prefixed with the containing field name.
+    pub fn problems(&self, field: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Err(why) = parse_color(&self.color) {
+            out.push(format!("{field}.color: {why}"));
+        }
+        if !(self.start.is_finite() && self.start >= 0.0 && self.start < 1000.0) {
+            out.push(format!("{field}.start: from 0 up to but not including 1000 metres, not {}", self.start));
+        }
+        if !(self.end.is_finite() && self.end > self.start && self.end <= 1000.0) {
+            out.push(format!("{field}.end: above start and at most 1000 metres, not {}", self.end));
+        }
+        out
+    }
+
+    #[cfg(feature = "render")]
+    pub(crate) fn bevy_color(&self) -> Color {
+        srgb(&self.color)
+    }
+}
+
+/// Map-wide scattered light in the camera's picture: Bevy's volumetric fog, drawn everywhere the camera goes, takes
+/// its colour from the local lights that opted in (`LightDef.volumetric`) and so differs from place to place, unlike
+/// the haze, which is one colour. One camera-following volume that fades to nothing at its edge carries it, so
+/// the cost is bounded by `steps` and the coverage has no seam. A trigger's `atmosphere` with `shafts` replaces it
+/// inside the trigger, and the two cross-fade over `blend_s`. Off (`None`) by default.
+///
+/// Bevy dims each light's scatter by `exp(-density * radius)`, so a bigger `radius` wants a bigger `light_intensity`.
+/// `radius` at least `haze.end` covers what the haze lets through. A dark or neutral `haze.color` lets the lights'
+/// colours decide, and `ambient: 0` keeps all uniform in-scatter out.
+///
+/// ```ron
+/// (density: 0.02, steps: 32, light_intensity: 6.0, color: "#ffffff", ambient: 0.0, radius: 40.0, blend_s: 1.0)
+/// ```
+#[derive(Reflect, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[reflect(Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct ScatterTuning {
+    /// Fog density at the camera, from 0 to 1.
+    pub density: f32,
+    /// Ray-marching samples per pixel, from 8 to 64: the cost of the effect.
+    pub steps: u32,
+    /// Gain on the light the fog scatters (not on surface lighting), 0 or more.
+    pub light_intensity: f32,
+    /// A tint multiplied into each light's own colour, in sRGB hex (`#rrggbb`); white leaves the light's colour.
+    pub color: String,
+    /// Uniform in-scatter, from 0 to 1: the same colour everywhere, so 0 leaves the colour to the lights.
+    pub ambient: f32,
+    /// Half the size of the camera-following volume (m), from 8 to 200: where the scatter fades to nothing.
+    pub radius: f32,
+    /// Seconds, from 0 to 10, to ease between this and a room's own atmosphere, and the camera's haze with it (the
+    /// simulation's clock, so a pause freezes it). 0 switches at once.
+    pub blend_s: f32,
+}
+
+impl Default for ScatterTuning {
+    fn default() -> Self {
+        Self { density: 0.02, steps: 32, light_intensity: 1.0, color: "#ffffff".into(), ambient: 0.0, radius: 40.0, blend_s: 1.0 }
+    }
+}
+
+impl ScatterTuning {
+    /// What is wrong with these numbers, prefixed with the containing field name.
+    pub fn problems(&self, field: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        if !(self.density.is_finite() && (0.0..=1.0).contains(&self.density)) {
+            out.push(format!("{field}.density: from 0 to 1, not {}", self.density));
+        }
+        if !(8..=64).contains(&self.steps) {
+            out.push(format!("{field}.steps: from 8 to 64, not {}", self.steps));
+        }
+        if !(self.light_intensity.is_finite() && self.light_intensity >= 0.0) {
+            out.push(format!("{field}.light_intensity: must be finite and nonnegative, not {}", self.light_intensity));
+        }
+        if let Err(why) = parse_color(&self.color) {
+            out.push(format!("{field}.color: {why}"));
+        }
+        if !(self.ambient.is_finite() && (0.0..=1.0).contains(&self.ambient)) {
+            out.push(format!("{field}.ambient: from 0 to 1, not {}", self.ambient));
+        }
+        if !(self.radius.is_finite() && (8.0..=200.0).contains(&self.radius)) {
+            out.push(format!("{field}.radius: from 8 to 200 metres, not {}", self.radius));
+        }
+        if !(self.blend_s.is_finite() && (0.0..=10.0).contains(&self.blend_s)) {
+            out.push(format!("{field}.blend_s: from 0 to 10 seconds, not {}", self.blend_s));
+        }
+        out
+    }
+
+    #[cfg(feature = "render")]
+    pub(crate) fn bevy_color(&self) -> Color {
+        srgb(&self.color)
+    }
+}
+
+/// An sRGB hex colour as Bevy's; black when it is not one (the content check names that).
+#[cfg(feature = "render")]
+pub(crate) fn srgb(hex: &str) -> Color {
+    match parse_color(hex) {
+        Ok([r, g, b, _]) => Color::srgb_u8(r, g, b),
+        Err(_) => Color::BLACK,
+    }
+}
+
 /// The picture a camera draws: each part left out leaves the camera as the game made it.
 ///
 /// ```ron
@@ -159,7 +288,13 @@ pub enum AntiAliasing {
 #[reflect(Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct PictureTuning {
-    /// The tone mapping; `None` keeps the camera's own.
+    /// Linear distance haze; `None` keeps the camera's own (none by default).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub haze: Option<HazeTuning>,
+    /// Map-wide scattered light of the lights that opted in ([`ScatterTuning`]); `None` is none. A trigger's
+    /// `atmosphere` with `shafts` replaces it inside the trigger.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scatter: Option<ScatterTuning>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tone_mapping: Option<ToneMapping>,
     /// A bloom, drawn in HDR; `None` keeps the camera's own (none, unless the game gave it one).
@@ -190,6 +325,12 @@ impl PictureTuning {
     /// What is wrong with these numbers, one line each; empty when they are fine.
     pub fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
+        if let Some(haze) = &self.haze {
+            out.extend(haze.problems("picture.haze"));
+        }
+        if let Some(scatter) = &self.scatter {
+            out.extend(scatter.problems("picture.scatter"));
+        }
         if let Some(grading) = &self.grading {
             out.extend(grading.problems("picture.grading"));
         }
@@ -235,12 +376,12 @@ mod render {
     use bevy::anti_alias::smaa::{Smaa, SmaaPreset};
     use bevy::camera::Hdr;
     use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
-    use bevy::pbr::{ScreenSpaceAmbientOcclusion, ScreenSpaceAmbientOcclusionQualityLevel};
+    use bevy::pbr::{DistanceFog, FogFalloff, ScreenSpaceAmbientOcclusion, ScreenSpaceAmbientOcclusionQualityLevel};
     use bevy::post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter};
     use bevy::prelude::*;
     use bevy::render::view::{Msaa, Tonemapping};
 
-    use super::{AntiAliasing, BloomComposite, BloomTuning, SsaoQuality, SsaoTuning, ToneMapping};
+    use super::{AntiAliasing, BloomComposite, BloomTuning, HazeTuning, SsaoQuality, SsaoTuning, ToneMapping};
     use crate::camera::{CameraTuning, FirstPersonCamera, ThirdPersonCamera};
 
     impl ToneMapping {
@@ -256,6 +397,17 @@ mod render {
                 ToneMapping::TonyMcMapface => Tonemapping::TonyMcMapface,
                 ToneMapping::BlenderFilmic => Tonemapping::BlenderFilmic,
                 ToneMapping::KhronosPbrNeutral => Tonemapping::KhronosPbrNeutral,
+            }
+        }
+    }
+
+    impl HazeTuning {
+        pub(crate) fn bevy(&self) -> DistanceFog {
+            DistanceFog {
+                color: self.bevy_color(),
+                directional_light_color: Color::NONE,
+                directional_light_exponent: 1.0,
+                falloff: FogFalloff::Linear { start: self.start, end: self.end },
             }
         }
     }
@@ -700,6 +852,17 @@ mod tests {
         assert!(read.problems().is_empty());
         let read: PictureTuning = ron::from_str("(ssao: Some((quality: Low)))").unwrap();
         assert_eq!(read.ssao, Some(SsaoTuning { quality: SsaoQuality::Low, ..default() }));
+        let read: PictureTuning = ron::from_str("(scatter: Some((light_intensity: 6.0, radius: 60.0)))").unwrap();
+        assert_eq!(read.scatter, Some(ScatterTuning { light_intensity: 6.0, radius: 60.0, ..default() }));
+        assert!(read.problems().is_empty());
+        let bad = PictureTuning {
+            scatter: Some(ScatterTuning { density: 2.0, steps: 4, light_intensity: -1.0, color: "red".into(), ambient: 1.5, radius: 1.0, blend_s: f32::NAN }),
+            ..default()
+        };
+        let problems = bad.problems().join("\n");
+        for field in ["density", "steps", "light_intensity", "color", "ambient", "radius", "blend_s"] {
+            assert!(problems.contains(&format!("picture.scatter.{field}:")), "{field} missing from {problems}");
+        }
         let bad = PictureTuning { ssao: Some(SsaoTuning { radius: 0.0, thickness: f32::INFINITY, ..default() }), ..default() };
         assert_eq!(bad.problems(), ["picture.ssao.radius: above 0, not 0", "picture.ssao.thickness: above 0, not inf"]);
         let bad = PictureTuning {
