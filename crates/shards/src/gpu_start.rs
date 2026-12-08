@@ -246,7 +246,9 @@ mod tests {
             match start(&vulkan) {
                 Start::Bevy => assert!(nvidia, "DLSS is asked for only where there is an NVIDIA card"),
                 Start::WithoutNvidia(note) => assert!(!nvidia && note.contains("no NVIDIA card"), "{note}"),
-                Start::Elsewhere(..) | Start::NoAdapter => panic!("a Vulkan adapter is Bevy's to start"),
+                Start::Elsewhere(..) => panic!("a Vulkan adapter is Bevy's to start"),
+                // The search's own conditions left none of the cards (`WGPU_FORCE_FALLBACK_ADAPTER`, a name).
+                Start::NoAdapter => {}
             }
         }
     }

@@ -512,8 +512,9 @@ mod tests {
 
     /// With DLSS, which renderer the machine has is found at the render plugin's turn (`gpu_start::GpuStart`) and not
     /// as the plugin group is put together: a game played on Steam has started Steam by then, whose overlay hooks
-    /// the graphics device as it is made. This makes a real renderer, as the engine's tests of a picture do.
-    #[cfg(all(feature = "dlss", feature = "steam", not(feature = "steam_sdk")))]
+    /// the graphics device as it is made. This makes a real renderer, as the engine's tests of a picture do: on
+    /// Windows, where there is always an adapter to make one with (DirectX 12's software one at the least).
+    #[cfg(all(windows, feature = "dlss", feature = "steam", not(feature = "steam_sdk")))]
     #[test]
     fn a_game_with_dlss_finds_its_renderer_at_the_render_plugins_turn_after_steam() {
         use crate::gpu_start::GpuStart;
