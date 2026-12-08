@@ -67,9 +67,16 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
 - Room-scoped distance haze and volumetric light shafts: `PictureTuning::haze` uses Bevy's distance fog, `atmosphere`
-  definitions named after existing trigger volumes override it, and opt-in spot lights produce shafts only while
-  their shadow budget grants a shadow map. Set `shafts.light_intensity` (default `1.0`) to brighten the beam without
-  changing surface lighting or fog density. Room fog volumes and camera fog are presentation-only; the defaults remain off.
+  definitions named after existing trigger volumes override it, and opt-in spot and point lights produce shafts only
+  while their shadow budget grants a shadow map (no shadow map is added for it). Set `shafts.light_intensity` (default
+  `1.0`) to brighten the beam without changing surface lighting or fog density; `shafts.color` tints the room's fog
+  and `shafts.ambient` (default `0.1`) sets the camera's uniform in-scatter. Room fog volumes and camera fog are
+  presentation-only; the defaults remain off.
+- Map-wide scattered light: `picture.scatter` (`ScatterTuning`, default off) keeps one soft-edged fog volume around
+  the world camera, so the opted-in lights colour the haze with their own colours across the whole map and not only in
+  rooms with `shafts`. A room's `shafts` replace it inside the trigger (`shafts: None` keeps it, a `density` of `0.0`
+  switches it off there) and the two cross-fade over `scatter.blend_s`, with the haze colour and the uniform
+  in-scatter. Presentation-only and off by default.
 - NVIDIA DLSS on the 3D picture: the player's setting `graphics.dlss` (`auto`, the default, `off`, `dlaa`, `quality`,
   `balanced`, `performance`, `ultra_performance`; `GraphicsSettings::dlss_choice()`, `shards_settings::DlssChoice`
   and `DlssMode`; `auto` is the mode the game names in `EngineConfig::dlss_auto`, `"dlaa"` unless it says another,

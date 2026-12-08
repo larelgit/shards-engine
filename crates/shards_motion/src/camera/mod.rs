@@ -57,7 +57,7 @@ pub use grading::{grade_drawn_in_full, picture_clock, Grading, GradingBlend, Gra
 #[cfg(feature = "render")]
 pub use grading::GradingSet;
 pub use atmosphere::{AtmosphereDef, ShaftsTuning};
-pub use picture::{AntiAliasing, BloomComposite, BloomTuning, HazeTuning, PictureTuning, SsaoQuality, SsaoTuning, ToneMapping};
+pub use picture::{AntiAliasing, BloomComposite, BloomTuning, HazeTuning, PictureTuning, ScatterTuning, SsaoQuality, SsaoTuning, ToneMapping};
 pub use tuning::{ArmTuning, AutoCentreTuning, CameraOffsets, CameraTuning, FitTuning, FlickTuning, FramingTuning, TraumaTuning};
 pub use shot::{ShotDef, ShotEnded, ShotKey, ShotPoint, ShotStarted, Shots};
 

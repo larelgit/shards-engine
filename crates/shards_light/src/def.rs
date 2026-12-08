@@ -90,7 +90,8 @@ pub struct LightDef {
     /// Whether the light casts shadows, when the shadow budget (`graphics.shadow_lights`) lets it.
     #[serde(skip_serializing_if = "is_false")]
     pub shadows: bool,
-    /// Scatter this spot's light in room fog, only while the shadow budget grants its shadow map.
+    /// Scatter this spot's or point's light in the camera's fog (room shafts, the map-wide `picture.scatter`), in its own
+    /// colour, only while the shadow budget grants its shadow map; needs `shadows: true`.
     #[serde(skip_serializing_if = "is_false")]
     pub volumetric: bool,
     /// How the brightness moves.
@@ -153,8 +154,8 @@ impl LightDef {
             out.push(format!("kind: a Spot needs 0 < inner_deg <= outer_deg < 180 (the cone's whole opening), not inner_deg {inner_deg}, outer_deg {outer_deg}"));
         }
         let (has_color, has_kelvin) = (!self.color.is_empty(), self.kelvin != 0.0);
-        if self.volumetric && (!self.shadows || !matches!(self.kind, LightKind::Spot { .. })) {
-            out.push("volumetric: requires a Spot with shadows: true".to_owned());
+        if self.volumetric && !self.shadows {
+            out.push("volumetric: requires shadows: true (the scatter is occluded by the light's shadow map)".to_owned());
         }
         if has_color && has_kelvin {
             out.push("color and kelvin: a light has one colour, name one of them".to_owned());
@@ -276,15 +277,13 @@ mod tests {
             LightDef { volumetric: true, ..default_def() },
             LightDef { volumetric: true, kind: LightKind::Spot { inner_deg: 20.0, outer_deg: 45.0 }, ..default_def() },
         ] {
-            assert!(def.problems().iter().any(|problem| problem == "volumetric: requires a Spot with shadows: true"));
+            assert!(def.problems().iter().any(|problem| problem.starts_with("volumetric: requires shadows: true")), "{:?}", def.problems());
         }
-        let valid = LightDef {
-            volumetric: true,
-            shadows: true,
-            kind: LightKind::Spot { inner_deg: 20.0, outer_deg: 45.0 },
-            ..default_def()
-        };
-        assert!(valid.problems().is_empty(), "{:?}", valid.problems());
+        // A spot and a point both scatter, each through its own shadow map.
+        for kind in [LightKind::Spot { inner_deg: 20.0, outer_deg: 45.0 }, LightKind::Point] {
+            let valid = LightDef { volumetric: true, shadows: true, kind, ..default_def() };
+            assert!(valid.problems().is_empty(), "{:?}", valid.problems());
+        }
     }
 
     fn default_def() -> LightDef {
