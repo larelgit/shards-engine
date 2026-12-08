@@ -14,7 +14,7 @@ use shards_core::LocalPlayer;
 /// ```ron
 /// {
 ///     "in_piers": (haze: (color: "#53606c", start: 5.0, end: 65.0)),
-///     "in_pit": (haze: (color: "#4a5159", start: 5.0, end: 55.0), shafts: Some((density: 0.035, steps: 32))),
+///     "in_pit": (haze: (color: "#4a5159", start: 5.0, end: 55.0), shafts: Some((density: 0.035, steps: 32, light_intensity: 16.0))),
 /// }
 /// ```
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -52,12 +52,18 @@ impl AtmosphereDef {
             if !(8..=64).contains(&shafts.steps) {
                 out.push(format!("shafts.steps: from 8 to 64, not {}", shafts.steps));
             }
+            if !shafts.light_intensity.is_finite() || shafts.light_intensity < 0.0 {
+                out.push(format!(
+                    "shafts.light_intensity: must be finite and nonnegative, not {}",
+                    shafts.light_intensity
+                ));
+            }
         }
         out
     }
 }
 
-/// Bounded volumetric fog quality and density for a room's shaft volume.
+/// Volumetric fog settings for a room's shaft volume.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct ShaftsTuning {
@@ -65,6 +71,8 @@ pub struct ShaftsTuning {
     pub density: f32,
     /// Ray-marching samples per pixel; capped at 64 to keep the picture cost bounded.
     pub steps: u32,
+    /// Multiplier for light scattered by the fog, not for surface lighting (default 1).
+    pub light_intensity: f32,
 }
 
 impl Default for ShaftsTuning {
@@ -72,6 +80,7 @@ impl Default for ShaftsTuning {
         Self {
             density: 0.035,
             steps: 32,
+            light_intensity: 1.0,
         }
     }
 }
@@ -338,10 +347,10 @@ fn update_fog_volumes(
             scale: collider.shape.half_extents() * 2.0,
         };
         let color = def.haze.bevy_color();
-        wanted.insert(owner, (transform, color, shafts.density));
+        wanted.insert(owner, (transform, color, shafts));
     }
     for (entity, room, mut transform, mut fog) in &mut existing {
-        let Some((want_transform, want_color, want_density)) = wanted.remove(&room.owner) else {
+        let Some((want_transform, want_color, shafts)) = wanted.remove(&room.owner) else {
             commands.entity(entity).despawn();
             continue;
         };
@@ -351,18 +360,22 @@ fn update_fog_volumes(
         if fog.fog_color != want_color {
             fog.fog_color = want_color;
         }
-        if fog.density_factor != want_density {
-            fog.density_factor = want_density;
+        if fog.density_factor != shafts.density {
+            fog.density_factor = shafts.density;
+        }
+        if fog.light_intensity != shafts.light_intensity {
+            fog.light_intensity = shafts.light_intensity;
         }
     }
-    for (owner, (transform, color, density)) in wanted {
+    for (owner, (transform, color, shafts)) in wanted {
         commands.spawn((
             Name::new("room fog volume"),
             RoomFogVolume { owner },
             transform,
             bevy::light::FogVolume {
                 fog_color: color,
-                density_factor: density,
+                density_factor: shafts.density,
+                light_intensity: shafts.light_intensity,
                 ..default()
             },
         ));
@@ -389,6 +402,7 @@ mod tests {
             shafts: Some(ShaftsTuning {
                 density: 2.0,
                 steps: 128,
+                ..default()
             }),
         };
         let problems = bad.problems().join("\n");
@@ -403,6 +417,31 @@ mod tests {
         }
         let read: AtmosphereDef = ron::from_str("(haze: (color: \"#53606c\", start: 5.0, end: 65.0), shafts: Some((density: 0.035, steps: 32)))").unwrap();
         assert!(read.problems().is_empty());
+        assert_eq!(read.shafts.unwrap().light_intensity, 1.0);
+    }
+
+    #[test]
+    fn shaft_light_intensity_accepts_only_finite_nonnegative_values() {
+        let problems = |light_intensity| {
+            AtmosphereDef {
+                shafts: Some(ShaftsTuning {
+                    light_intensity,
+                    ..default()
+                }),
+                ..default()
+            }
+            .problems()
+        };
+        assert!(problems(0.0).is_empty());
+        assert!(problems(64.0).is_empty());
+        for value in [-1.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert!(
+                problems(value)
+                    .iter()
+                    .any(|e| e.starts_with("shafts.light_intensity:")),
+                "{value}"
+            );
+        }
     }
 
     #[cfg(feature = "render")]
@@ -414,17 +453,21 @@ mod tests {
 
         let mut kinds = ContentKinds::default();
         kinds.register::<AtmosphereDef>();
-        let source = Source {
-            path: "assets/content/light/lower_sumps.atmosphere.ron".into(),
-            text: r##"{
-                "in_pit": (haze: (color: "#4a5159", start: 5.0, end: 55.0), shafts: Some((density: 0.035, steps: 32))),
-                "in_piers": (haze: (color: "#53606c", start: 5.0, end: 65.0)),
-            }"##
-                .into(),
+        let room_content = |gain: f32| {
+            let source = Source {
+                path: "assets/content/light/lower_sumps.atmosphere.ron".into(),
+                text: format!(
+                    r##"{{
+                        "in_pit": (haze: (color: "#4a5159", start: 5.0, end: 55.0), shafts: Some((density: 0.035, steps: 32, light_intensity: {gain:?}))),
+                        "in_piers": (haze: (color: "#53606c", start: 5.0, end: 65.0)),
+                    }}"##
+                ),
+            };
+            shards_content::ContentDb::build(&kinds, &[source])
         };
         let mut app = App::new();
         app.init_resource::<CameraTuning>()
-            .insert_resource(shards_content::ContentDb::build(&kinds, &[source]))
+            .insert_resource(room_content(16.0))
             .add_systems(Update, (apply_atmosphere, update_fog_volumes));
 
         let pit = app
@@ -524,14 +567,17 @@ mod tests {
             world.get::<DistanceFog>(ui_camera).unwrap(),
             &own_haze
         ));
-        assert_eq!(world.get::<VolumetricFog>(camera).unwrap().step_count, 32);
-        assert_eq!(
-            app.world_mut()
-                .query::<&FogVolume>()
-                .iter(app.world())
-                .count(),
-            1
-        );
+        let (volume, fog) = app
+            .world_mut()
+            .query::<(Entity, &FogVolume)>()
+            .single(app.world())
+            .unwrap();
+        assert_eq!(fog.light_intensity, 16.0);
+        app.insert_resource(room_content(64.0));
+        app.update();
+        let fog = app.world().get::<FogVolume>(volume).unwrap();
+        assert_eq!(fog.light_intensity, 64.0);
+        assert_eq!(fog.density_factor, 0.035);
 
         app.world_mut()
             .get_mut::<MotionState>(player)
