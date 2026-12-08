@@ -23,6 +23,18 @@ pub struct LightPicture {
     pub owner: Entity,
 }
 
+type LightPictures<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static LightPicture,
+        Option<&'static mut PointLight>,
+        Option<&'static mut SpotLight>,
+        Has<VolumetricLight>,
+    ),
+>;
+
 /// The room a view's list of Z slices starts with in Bevy's GPU light clustering.
 const CLUSTER_Z_SLICES: usize = 8192;
 
@@ -164,7 +176,7 @@ fn set_spot(light: &mut Mut<SpotLight>, want: &SpotLight) {
 fn drive_pictures(
     mut commands: Commands,
     state: Res<LightState>,
-    mut pictures: Query<(Entity, &LightPicture, Option<&mut PointLight>, Option<&mut SpotLight>, Has<VolumetricLight>)>,
+    mut pictures: LightPictures,
 ) {
     let wanted: BTreeMap<Entity, &LightInfo> = state.lights.iter().filter(|l| l.def.is_some()).map(|l| (l.entity, l)).collect();
     let mut covered: Vec<Entity> = Vec::new();

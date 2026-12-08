@@ -89,20 +89,10 @@ pub(crate) fn register(app: &mut App) {
 }
 
 #[cfg(feature = "render")]
-#[derive(Component)]
+#[derive(Component, Default)]
 struct AtmosphereSet {
     distance_fog: Option<Option<bevy::pbr::DistanceFog>>,
     volumetric_fog: Option<Option<bevy::light::VolumetricFog>>,
-}
-
-#[cfg(feature = "render")]
-impl Default for AtmosphereSet {
-    fn default() -> Self {
-        Self {
-            distance_fog: None,
-            volumetric_fog: None,
-        }
-    }
 }
 
 #[cfg(feature = "render")]
@@ -116,6 +106,26 @@ type WorldCameras<'w, 's> = Query<
     'w,
     's,
     (Entity, &'static GlobalTransform),
+    (
+        With<Camera3d>,
+        Or<(
+            With<super::ThirdPersonCamera>,
+            With<super::FirstPersonCamera>,
+        )>,
+    ),
+>;
+
+#[cfg(feature = "render")]
+type AtmosphereCameras<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static GlobalTransform,
+        Option<&'static bevy::pbr::DistanceFog>,
+        Option<&'static bevy::light::VolumetricFog>,
+        Option<&'static AtmosphereSet>,
+    ),
     (
         With<Camera3d>,
         Or<(
@@ -147,7 +157,7 @@ fn active_from_entities(
             }
             _ => None,
         })
-        .last()
+        .next_back()
 }
 
 #[cfg(feature = "render")]
@@ -163,7 +173,7 @@ fn active_at_camera(
             VolumeKind::Trigger { name } if atmosphere(db, &name).is_some() => Some(name),
             _ => None,
         })
-        .last()
+        .next_back()
 }
 
 #[cfg(feature = "render")]
@@ -194,22 +204,7 @@ fn apply_atmosphere(
     players: Query<&MotionState, With<LocalPlayer>>,
     volumes: Query<&Volume>,
     world: Option<Res<PhysicsWorld>>,
-    cameras: Query<
-        (
-            Entity,
-            &'static GlobalTransform,
-            Option<&'static bevy::pbr::DistanceFog>,
-            Option<&'static bevy::light::VolumetricFog>,
-            Option<&'static AtmosphereSet>,
-        ),
-        (
-            With<Camera3d>,
-            Or<(
-                With<super::ThirdPersonCamera>,
-                With<super::FirstPersonCamera>,
-            )>,
-        ),
-    >,
+    cameras: AtmosphereCameras,
     mut commands: Commands,
 ) {
     let player = players.iter().next();
@@ -293,6 +288,7 @@ fn apply_atmosphere(
 }
 
 #[cfg(feature = "render")]
+#[allow(clippy::too_many_arguments, reason = "Bevy system inputs for room and camera fog state")]
 fn update_fog_volumes(
     db: Option<Res<shards_content::ContentDb>>,
     players: Query<&MotionState, With<LocalPlayer>>,
