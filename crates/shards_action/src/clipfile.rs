@@ -106,6 +106,13 @@ type Kept = BTreeMap<PathBuf, (Stamp, Arc<ClipFile>)>;
 
 static KEPT: Mutex<Kept> = Mutex::new(BTreeMap::new());
 
+/// Whether a glTF file's bytes name a buffer that is a file of its own (a `.glb` may, beside its binary chunk).
+fn names_buffer_files(bytes: &[u8]) -> bool {
+    gltf::Gltf::from_slice(bytes).is_ok_and(|gltf| {
+        gltf.document.buffers().any(|buffer| matches!(buffer.source(), gltf::buffer::Source::Uri(uri) if !uri.starts_with("data:")))
+    })
+}
+
 impl ClipFile {
     /// Reads `path`: an error says what is wrong with it.
     pub fn read(path: &Path) -> Result<ClipFile, String> {
@@ -113,10 +120,11 @@ impl ClipFile {
         Self::parse(&bytes, path.parent())
     }
 
-    /// [`read`](Self::read) for a caller that only looks: a `.glb` (one file, no buffers beside it) that was read
-    /// before and is the file it was then (its size, when it was written) is not read again. The content's check
-    /// reads every model an animation set names each time a game starts, and a process may start hundreds of
-    /// games (a game's tests).
+    /// [`read`](Self::read) for a caller that only looks: a `.glb` whose buffers are all in the file, read before
+    /// and still the file it was then (its size, when it was written), is not read again. One that names a buffer
+    /// file beside it is read every time: that file may change, or go, with the `.glb` as it was. The content's
+    /// check reads every model an animation set names each time a game starts, and a process may start hundreds
+    /// of games (a game's tests).
     pub fn read_kept(path: &Path) -> Result<Arc<ClipFile>, String> {
         let glb = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("glb"));
         let stamp = if glb { std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok())) } else { None };
@@ -126,8 +134,12 @@ impl ClipFile {
         {
             return Ok(file);
         }
-        let file = Arc::new(Self::read(path)?);
-        if let (Some(stamp), Ok(mut kept)) = (stamp, KEPT.lock()) {
+        let bytes = std::fs::read(path).map_err(|e| format!("cannot be read ({e})"))?;
+        let file = Arc::new(Self::parse(&bytes, path.parent())?);
+        if let Some(stamp) = stamp
+            && !names_buffer_files(&bytes)
+            && let Ok(mut kept) = KEPT.lock()
+        {
             kept.insert(path.to_owned(), (stamp, file.clone()));
         }
         Ok(file)
@@ -629,6 +641,16 @@ pub(crate) mod tests {
         assert_eq!((first.duration("a"), first.has_animation("b")), (Some(1.0), false));
         assert_eq!((changed.duration("a"), changed.has_animation("b")), (Some(2.0), true));
         assert!(gone.unwrap_err().contains("cannot be read"));
+    }
+
+    /// Only a file with every buffer inside it is kept: one that names a buffer file is told apart.
+    #[test]
+    fn a_file_that_names_a_buffer_file_is_told_apart() {
+        let whole = glb(serde_json::json!({}), &[("a", None, &[0.0, 1.0], &[[0.0; 3], [0.0; 3]])]);
+        assert!(!names_buffer_files(&whole));
+        assert!(names_buffer_files(br#"{"asset":{"version":"2.0"},"buffers":[{"byteLength":4,"uri":"rig.bin"}]}"#));
+        assert!(!names_buffer_files(br#"{"asset":{"version":"2.0"},"buffers":[{"byteLength":3,"uri":"data:application/octet-stream;base64,AAAA"}]}"#));
+        assert!(!names_buffer_files(b"not a glTF file"));
     }
 
     #[test]

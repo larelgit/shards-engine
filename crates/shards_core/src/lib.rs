@@ -194,8 +194,8 @@ pub struct EngineConfig {
     /// texture of it) under one root that carries no gameplay (`shards_level`'s `LevelVisual`). On by
     /// default, in a game that draws nothing too: a test may read the picture's nodes. A game turns it
     /// off for the runs that show nothing (its tests, a headless replay): the level's gameplay is read
-    /// from the same file without its buffers and images, so such a run plays the same and never holds
-    /// its levels' pictures in memory.
+    /// from the same file's JSON either way (a `.glb`'s bytes are read once to reach it and let go), so
+    /// such a run plays the same and never keeps its levels' meshes and textures in memory.
     pub level_pictures: bool,
 }
 

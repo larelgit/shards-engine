@@ -2818,7 +2818,7 @@ point in frame; it adds no vertical flick.
 
 ## Levels from Blender (E4.2)
 
-The `shards_level` crate. An artist builds a level in Blender, adds *Custom Properties* to objects, and exports glTF. The engine turns the file into entities: colliders and sensors for physics, markers (spawn points, sockets, navigation links, triggers, camps, landmarks), prefabs from the content database, and any game components by name. With `render`, the same file is also drawn. The engine reads only the JSON of the file (the node tree, transforms, names, `extras`, mesh bounds). It loads no images and no buffers, so the level is built and checked without a window.
+The `shards_level` crate. An artist builds a level in Blender, adds *Custom Properties* to objects, and exports glTF. The engine turns the file into entities: colliders and sensors for physics, markers (spawn points, sockets, navigation links, triggers, camps, landmarks), prefabs from the content database, and any game components by name. With `render`, the same file is also drawn: its own glTF scene, loaded by Bevy under one root that carries no gameplay (`LevelVisual`). A game leaves that picture unloaded for a run that shows nothing (`EngineConfig::level_pictures = false`: its tests, a headless replay), and the entities are the same. The engine reads only the JSON of the file (the node tree, transforms, names, `extras`, mesh bounds). It loads no images and no buffers, so the level is built and checked without a window.
 
 ```text
 Blender (.blend) ── export glTF ──► tiles/ruin.gltf ──► LevelAsset ──► spawn_level ──► entities
