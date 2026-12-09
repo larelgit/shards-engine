@@ -1107,6 +1107,11 @@ pub fn describe_guard_arm(a: &GuardArm) -> String {
 /// a paired action on it, in `AiId` order (`finishable by e5`).
 pub fn finishable_by(world: &World, victim: Entity) -> Vec<AiId> {
     let Some(id) = world.get::<AiId>(victim).copied() else { return Vec::new() };
+    // A pair takes only a body with `Health` (`qualifies`). Asked of every entity a tool call describes, before
+    // the call and after it: the players are looked for only where one could have bound.
+    if world.get::<Health>(victim).is_none() {
+        return Vec::new();
+    }
     let mut by: Vec<AiId> = world
         .try_query_filtered::<(&AiId, &ContextInputs), With<PlayerId>>()
         .map(|mut q| q.iter(world).filter(|(_, c)| c.bound.iter().any(|b| b.victim == Some(id))).map(|(a, _)| *a).collect())

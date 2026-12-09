@@ -1093,8 +1093,12 @@ impl<'a> Refs<'a> {
 /// The candidate closest to `wanted` by edit distance, if it is close enough to be a
 /// typo.
 pub fn closest<'a>(wanted: &str, candidates: impl Iterator<Item = &'a str>) -> Option<&'a str> {
-    let limit = (wanted.chars().count() / 3).max(2);
+    let length = wanted.chars().count();
+    let limit = (length / 3).max(2);
     candidates
+        // Two words are at least as far apart as their lengths differ: most candidates are told apart
+        // by that alone (a game registers thousands of types).
+        .filter(|c| c.chars().count().abs_diff(length) <= limit)
         .map(|c| (edit_distance(wanted, c), c))
         .filter(|(d, _)| *d <= limit)
         .min_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(b.1)))
@@ -1192,6 +1196,17 @@ mod tests {
         assert_eq!(closest("sword_lite_1", ids.into_iter()), Some("sword_light_1"));
         assert_eq!(closest("axe", ids.into_iter()), None);
         assert_eq!(edit_distance("kitten", "sitting"), 3);
+    }
+
+    /// A candidate much longer or shorter than the word is passed over before its distance is counted;
+    /// one whose length differs by the limit is still counted.
+    #[test]
+    fn a_candidate_of_another_length_is_no_typo() {
+        // Six letters: two edits are a typo, three are not.
+        assert_eq!(closest("Health", ["HealthBar", "Heal"].into_iter()), Some("Heal"));
+        assert_eq!(closest("Health", ["HealthBar", "Hea"].into_iter()), None);
+        assert_eq!(closest("Health", ["Healthy!", "Wealth"].into_iter()), Some("Wealth"));
+        assert_eq!(closest("ab", ["abcd", "abcde"].into_iter()), Some("abcd"));
     }
 
     #[test]

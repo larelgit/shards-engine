@@ -14,7 +14,9 @@
 //! the error says so.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
 use bevy::math::{Quat, Vec3};
 use gltf::accessor::{DataType, Dimensions};
@@ -96,11 +98,39 @@ impl Track {
     }
 }
 
+/// A file's size and when it was written: what tells a file that changed from the one read before.
+type Stamp = (u64, Option<SystemTime>);
+
+/// The files [`ClipFile::read_kept`] read, and what each was then.
+type Kept = BTreeMap<PathBuf, (Stamp, Arc<ClipFile>)>;
+
+static KEPT: Mutex<Kept> = Mutex::new(BTreeMap::new());
+
 impl ClipFile {
     /// Reads `path`: an error says what is wrong with it.
     pub fn read(path: &Path) -> Result<ClipFile, String> {
         let bytes = std::fs::read(path).map_err(|e| format!("cannot be read ({e})"))?;
         Self::parse(&bytes, path.parent())
+    }
+
+    /// [`read`](Self::read) for a caller that only looks: a `.glb` (one file, no buffers beside it) that was read
+    /// before and is the file it was then (its size, when it was written) is not read again. The content's check
+    /// reads every model an animation set names each time a game starts, and a process may start hundreds of
+    /// games (a game's tests).
+    pub fn read_kept(path: &Path) -> Result<Arc<ClipFile>, String> {
+        let glb = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("glb"));
+        let stamp = if glb { std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok())) } else { None };
+        if let Some(stamp) = stamp
+            && let Some((kept, file)) = KEPT.lock().ok().and_then(|kept| kept.get(path).cloned())
+            && kept == stamp
+        {
+            return Ok(file);
+        }
+        let file = Arc::new(Self::read(path)?);
+        if let (Some(stamp), Ok(mut kept)) = (stamp, KEPT.lock()) {
+            kept.insert(path.to_owned(), (stamp, file.clone()));
+        }
+        Ok(file)
     }
 
     /// A file's bytes; `dir` is where a `.gltf`'s buffer files are.
@@ -578,6 +608,27 @@ pub(crate) mod tests {
         assert_eq!(percent_decode("a%2/b").as_deref(), Some("a%2/b"));
         // Bytes that are not UTF-8 once decoded.
         assert_eq!(percent_decode("%ff.bin"), None);
+    }
+
+    /// A `.glb` read before is kept while it is the file it was: one written again is read again, and one that is
+    /// gone is an error.
+    #[test]
+    fn a_glb_written_again_is_read_again() {
+        let dir = std::env::temp_dir().join(format!("shards_action_clipfile_kept_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("rig.glb");
+        std::fs::write(&path, glb(serde_json::json!({}), &[("a", None, &[0.0, 1.0], &[[0.0; 3], [0.0; 3]])])).unwrap();
+        let (first, again) = (ClipFile::read_kept(&path).unwrap(), ClipFile::read_kept(&path).unwrap());
+        let longer = glb(serde_json::json!({}), &[("a", None, &[0.0, 2.0], &[[0.0; 3], [0.0; 3]]), ("b", None, &[0.0, 1.0], &[[0.0; 3], [0.0; 3]])]);
+        std::fs::write(&path, longer).unwrap();
+        let changed = ClipFile::read_kept(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        let gone = ClipFile::read_kept(&path);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(Arc::ptr_eq(&first, &again), "the same file was read twice");
+        assert_eq!((first.duration("a"), first.has_animation("b")), (Some(1.0), false));
+        assert_eq!((changed.duration("a"), changed.has_animation("b")), (Some(2.0), true));
+        assert!(gone.unwrap_err().contains("cannot be read"));
     }
 
     #[test]
