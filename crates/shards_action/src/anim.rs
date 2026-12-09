@@ -1839,7 +1839,7 @@ impl AnimSet {
                 continue;
             }
             let field = if source == self.source { "source" } else { "a clip's source" };
-            let file = match ClipFile::read(&root.join(source)) {
+            let file = match ClipFile::read_kept(&root.join(source)) {
                 Ok(file) => file,
                 Err(e) => {
                     refs.error(format!("{field} `{source}` {e}; check the path under the assets folder"));

@@ -66,6 +66,15 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- `EngineConfig::level_pictures` (on by default): a game that shows nothing can turn it off for a run, and a placed
+  level's picture (the file's own glTF scene: every mesh, material and texture, under a `LevelVisual` root that
+  carries no gameplay) is then not loaded. The level's gameplay is read from the same file either way, so the run
+  plays the same. A headless game loaded the pictures of every level it placed: 0.8 GB a game in one game's tests
+  against 0.2 GB without.
+- `shards_content::prefab::find_component`: the registration `resolve_component` finds, for a caller that only asks
+  whether a name is a component (no error is made).
+- `shards_action`'s `ClipFile::read_kept`: a `.glb`'s clips as they were read before, while the file is the file it
+  was (its size, when it was written).
 - A player setting for the scattered light: `graphics.air` (`off`, `low`, `high`; default `high`, `AirQuality`,
   `GraphicsSettings::air_quality`). `low` halves the samples per ray of `picture.scatter` and of the rooms' `shafts`
   (never below 8); `off` draws no volumetric fog and no fog volumes and keeps the distance haze. It applies live.
@@ -671,6 +680,13 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 - `npc_navmesh.scenario` waits on the event it means everywhere (the return home waits for `home → idle` instead of a fixed 900 ticks) and states the measured timings; it passes from every start tick tried (live and in-process, `npc_navmesh_passes_from_any_start_tick`). Its reference replay `tests/replays/npc_navmesh.json` is recorded again (shorter: only the scenario changed, no gameplay).
 
 ### Changed
+- A game starts faster where its levels have many nodes: the content's check asked of every property of every node
+  of every level whether it is a `SoundEmitter`, and each "no" searched every registered component for the closest
+  name (the words of an error nobody read). 2.2 s of a 2.7 s start in one game's tests; with it, `closest` passes
+  over a candidate whose length alone says it is no typo. The check's reads of sound files (`file_seconds`) and of
+  the models an animation set names are kept between the games of one process, for a file as it was.
+- A tool call's account of what it changed costs less: `finishable_by` (the `finishable by …` fact) looks for the
+  players only for a body with `Health`, not for every entity described, before the call and after it.
 - The scattered light (Bevy's volumetric fog: `picture.scatter`, the rooms' `shafts`) is drawn at half the picture's
   size each way and laid over it with an upsample that keeps to the edges of geometry, in a pass of the engine's own
   (`shards_motion::camera`'s `AirAtHalfSize`, Bevy's raymarch unchanged). It costs about a quarter of what it did: on

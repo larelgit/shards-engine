@@ -166,7 +166,7 @@ impl ContentDef for PrefabDef {
 /// says what is wrong with the name (unknown, ambiguous, not a reflected component).
 /// Prefabs and level files (`shards_level`) name components this way.
 pub fn resolve_component<'r>(registry: &'r TypeRegistry, name: &str) -> Result<&'r TypeRegistration, String> {
-    let found = registry.get_with_type_path(name).or_else(|| registry.get_with_short_type_path(name));
+    let found = named_type(registry, name);
     match found {
         Some(reg) if reg.data::<ReflectComponent>().is_some() => Ok(reg),
         Some(reg) => Err(format!(
@@ -189,6 +189,17 @@ pub fn resolve_component<'r>(registry: &'r TypeRegistry, name: &str) -> Result<&
             })
         }
     }
+}
+
+fn named_type<'r>(registry: &'r TypeRegistry, name: &str) -> Option<&'r TypeRegistration> {
+    registry.get_with_type_path(name).or_else(|| registry.get_with_short_type_path(name))
+}
+
+/// The registration of component `name`, where [`resolve_component`] has one. For a caller that only
+/// asks whether a name is a component (a level's check asks it of every property of every node): no
+/// error is made, and an error for an unknown name costs a search of every component for the closest.
+pub fn find_component<'r>(registry: &'r TypeRegistry, name: &str) -> Option<&'r TypeRegistration> {
+    named_type(registry, name).filter(|reg| reg.data::<ReflectComponent>().is_some())
 }
 
 fn short_name(reg: &TypeRegistration) -> &'static str {
@@ -434,6 +445,29 @@ mod tests {
         assert_eq!(compact_ron("\n(\n  current:40.0,\n  max:  40.0,\n)"), "(current:40.0,max:40.0,)");
         let literals = r##"( name: "a // b \" c", raw: r#"x " y"#, c: ' ', bar: r#ident )"##;
         assert_eq!(compact_ron(literals), r##"(name:"a // b \" c",raw:r#"x " y"#,c:' ',bar:r#ident)"##);
+    }
+
+    #[derive(Component, Reflect, Default)]
+    #[reflect(Component)]
+    struct Stamina(f32);
+
+    #[derive(Reflect, Default)]
+    struct Recipe(f32);
+
+    /// `find_component` answers as `resolve_component` does, without the error's words.
+    #[test]
+    fn a_component_is_found_where_it_resolves() {
+        let mut registry = TypeRegistry::default();
+        registry.register::<Stamina>();
+        registry.register::<Recipe>();
+        let full = std::any::type_name::<Stamina>();
+        for name in ["Stamina", full, "Recipe", "Stamna", "collider", ""] {
+            let (found, resolved) = (find_component(&registry, name), resolve_component(&registry, name));
+            assert_eq!(found.map(TypeRegistration::type_id), resolved.as_ref().ok().map(|reg| reg.type_id()), "{name}");
+        }
+        assert!(find_component(&registry, "Stamina").is_some() && find_component(&registry, full).is_some());
+        assert!(find_component(&registry, "Recipe").is_none(), "a type that is no component");
+        assert_eq!(resolve_component(&registry, "Stamna").unwrap_err(), "unknown component `Stamna` (did you mean `Stamina`?)");
     }
 
     #[test]

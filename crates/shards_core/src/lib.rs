@@ -190,6 +190,13 @@ pub struct EngineConfig {
     /// content declares that it never did ([`ai_core::coverage`]). Off by default; it only reads the
     /// world, so a game plays the same either way.
     pub coverage: bool,
+    /// Whether a placed level's picture is loaded: the file's own glTF scene (every mesh, material and
+    /// texture of it) under one root that carries no gameplay (`shards_level`'s `LevelVisual`). On by
+    /// default, in a game that draws nothing too: a test may read the picture's nodes. A game turns it
+    /// off for the runs that show nothing (its tests, a headless replay): the level's gameplay is read
+    /// from the same file's JSON either way (a `.glb`'s bytes are read once to reach it and let go), so
+    /// such a run plays the same and never keeps its levels' meshes and textures in memory.
+    pub level_pictures: bool,
 }
 
 /// What a game asks of Steam at launch (the `steam` feature of `shards`: the `shards_steam` module).
@@ -370,6 +377,7 @@ impl Default for EngineConfig {
             engine_invariants: !cfg!(feature = "dist"),
             opt_in_invariants: Vec::new(),
             coverage: false,
+            level_pictures: true,
         }
     }
 }

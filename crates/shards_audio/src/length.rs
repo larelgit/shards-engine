@@ -1,7 +1,10 @@
 //! How long a sound file plays, read from its headers: the mixer knows when a voice ends without
 //! decoding it, so a headless game (no audio device, no decoder) frees voices on time too.
 
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::SystemTime;
 
 /// The file kinds the engine plays: `.wav` (PCM) and `.ogg` (Vorbis).
 pub const EXTENSIONS: [&str; 2] = ["wav", "ogg"];
@@ -12,9 +15,30 @@ pub fn file_seconds(path: &Path) -> Result<f64, String> {
     if !EXTENSIONS.contains(&ext.as_str()) {
         return Err("plays only .wav and .ogg (Vorbis) files".to_owned());
     }
+    // The content's check asks for every sound's length each time a game starts, and a process may start
+    // hundreds of games (a game's tests): a file is read once while it is the file it was.
+    let stamp = std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()));
+    if let Some(stamp) = stamp
+        && let Some((kept, seconds)) = KEPT.lock().ok().and_then(|kept| kept.get(path).cloned())
+        && kept == stamp
+    {
+        return seconds;
+    }
     let bytes = std::fs::read(path).map_err(|e| format!("cannot be read ({e})"))?;
-    if ext == "wav" { wav_seconds(&bytes) } else { ogg_seconds(&bytes) }
+    let seconds = if ext == "wav" { wav_seconds(&bytes) } else { ogg_seconds(&bytes) };
+    if let (Some(stamp), Ok(mut kept)) = (stamp, KEPT.lock()) {
+        kept.insert(path.to_owned(), (stamp, seconds.clone()));
+    }
+    seconds
 }
+
+/// A file's size and when it was written: what tells a file that changed from the one read before.
+type Stamp = (u64, Option<SystemTime>);
+
+/// What [`file_seconds`] answered for a file, and what the file was then.
+type Kept = BTreeMap<PathBuf, (Stamp, Result<f64, String>)>;
+
+static KEPT: Mutex<Kept> = Mutex::new(BTreeMap::new());
 
 /// A RIFF/WAVE file: the `data` chunk's size over the `fmt ` chunk's byte rate.
 pub fn wav_seconds(bytes: &[u8]) -> Result<f64, String> {
@@ -264,6 +288,24 @@ mod tests {
     fn the_checksum_is_oggs_crc32() {
         // CRC-32/CKSUM checks `123456789` as 0x765e7680 after its final xor, which Ogg's has not.
         assert_eq!(page_crc(b"123456789"), 0x765e_7680 ^ 0xffff_ffff);
+    }
+
+    /// A length is kept for the file it was read from: one written again is read again, one that is gone is an error.
+    #[test]
+    fn a_file_written_again_is_read_again() {
+        let dir = std::env::temp_dir().join(format!("shards_audio_length_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("tone.wav");
+        std::fs::write(&path, wav_bytes(8000, &vec![0; 4000])).unwrap();
+        let first = (file_seconds(&path), file_seconds(&path));
+        std::fs::write(&path, wav_bytes(8000, &vec![0; 8000])).unwrap();
+        let longer = file_seconds(&path);
+        std::fs::remove_file(&path).unwrap();
+        let gone = file_seconds(&path);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(first, (Ok(0.5), Ok(0.5)));
+        assert_eq!(longer, Ok(1.0));
+        assert!(gone.unwrap_err().contains("cannot be read"));
     }
 
     #[test]

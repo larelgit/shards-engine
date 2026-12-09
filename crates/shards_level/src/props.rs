@@ -21,7 +21,7 @@ use bevy::prelude::*;
 use bevy::reflect::TypeRegistry;
 use serde_json::{json, Map, Value};
 use shards_content::db::closest;
-use shards_content::prefab::{check_prefab, component_from_json, resolve_component};
+use shards_content::prefab::{check_prefab, component_from_json, find_component, resolve_component};
 use shards_content::{ContentDb, ContentDef};
 use shards_light::LightDef;
 use shards_motion::camera::GradingDef;
@@ -341,7 +341,7 @@ pub(crate) fn plan_node(node: &LevelNode, position: usize, registry: &TypeRegist
     let stray: Vec<&str> = node
         .mesh_extras
         .keys()
-        .filter(|k| !props.contains_key(*k) && (PROPERTIES.contains(&k.as_str()) || resolve_component(registry, k).is_ok()))
+        .filter(|k| !props.contains_key(*k) && (PROPERTIES.contains(&k.as_str()) || find_component(registry, k).is_some()))
         .map(String::as_str)
         .collect();
     if !stray.is_empty() {

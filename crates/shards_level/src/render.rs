@@ -27,6 +27,9 @@ pub(crate) fn spawn_visual(world: &mut World, path: &str, scene: usize, at: Tran
     if path.is_empty() || !world.contains_resource::<Assets<WorldAsset>>() {
         return None;
     }
+    if world.get_resource::<shards_core::EngineConfig>().is_some_and(|config| !config.level_pictures) {
+        return None;
+    }
     let scene = world.get_resource::<AssetServer>()?.load(GltfAssetLabel::Scene(scene).from_asset(path.to_owned()));
     Some(world.spawn((LevelVisual { instance }, WorldAssetRoot(scene), at)).id())
 }

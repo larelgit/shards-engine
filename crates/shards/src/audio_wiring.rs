@@ -7,7 +7,7 @@ use std::any::TypeId;
 use bevy::prelude::*;
 use serde_json::Value;
 use shards_audio::{AudioListener, SoundEmitter};
-use shards_content::prefab::resolve_component;
+use shards_content::prefab::find_component;
 use shards_content::{ContentAppExt, Refs};
 use shards_level::{LevelAsset, LevelDef, LevelPlugin};
 use shards_motion::{FirstPersonCamera, ThirdPersonCamera};
@@ -38,7 +38,7 @@ fn check_level_emitters(def: &LevelDef, _id: &str, refs: &mut Refs) {
     let mut found = Vec::new();
     for node in &level.nodes {
         for (key, value) in &node.extras {
-            if !resolve_component(registry, key).is_ok_and(|reg| reg.type_id() == TypeId::of::<SoundEmitter>()) {
+            if !find_component(registry, key).is_some_and(|reg| reg.type_id() == TypeId::of::<SoundEmitter>()) {
                 continue;
             }
             // Blender may hold the object as text.
