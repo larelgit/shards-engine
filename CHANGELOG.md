@@ -66,6 +66,9 @@ git push origin v0.1.0
 Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 
 ### Added
+- A player setting for the scattered light: `graphics.air` (`off`, `low`, `high`; default `high`, `AirQuality`,
+  `GraphicsSettings::air_quality`). `low` halves the samples per ray of `picture.scatter` and of the rooms' `shafts`
+  (never below 8); `off` draws no volumetric fog and no fog volumes and keeps the distance haze. It applies live.
 - Room-scoped distance haze and volumetric light shafts: `PictureTuning::haze` uses Bevy's distance fog, `atmosphere`
   definitions named after existing trigger volumes override it, and opt-in spot and point lights produce shafts only
   while their shadow budget grants a shadow map (no shadow map is added for it). Set `shafts.light_intensity` (default

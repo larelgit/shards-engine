@@ -75,6 +75,33 @@ impl ShadowQuality {
     }
 }
 
+/// How the lamps' light scatters in the air, from `GraphicsSettings::air`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum AirQuality {
+    /// No scattered light: the content's distance haze stays.
+    Off,
+    /// The scattered light at half the content's samples per ray (no fewer than 8).
+    Low,
+    /// The scattered light as the content writes it.
+    #[default]
+    High,
+}
+
+impl AirQuality {
+    /// The values `GraphicsSettings::air` takes.
+    pub const NAMES: [&'static str; 3] = ["off", "low", "high"];
+
+    /// Reads `off`, `low` or `high` (any case).
+    pub fn parse(text: &str) -> Option<AirQuality> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(AirQuality::Off),
+            "low" => Some(AirQuality::Low),
+            "high" => Some(AirQuality::High),
+            _ => None,
+        }
+    }
+}
+
 /// NVIDIA DLSS on the 3D picture, from `GraphicsSettings::dlss`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DlssMode {
@@ -223,6 +250,10 @@ pub struct GraphicsSettings {
     /// one that does not fit in what is left has none, and a farther one that fits does. When it is above 0,
     /// `shadow_lights` is not read; `shadows = "off"` is still none ([`GraphicsSettings::shadow_budget`]).
     pub shadow_views: u32,
+    /// The lamps' light scattered in the air (the camera's `picture.scatter` and the rooms' `shafts`): `off` (none;
+    /// the distance haze stays), `low` (half the samples per ray) or `high` (the default, as the content writes it).
+    /// The `shards_motion` crate applies it while the game runs ([`GraphicsSettings::air_quality`]).
+    pub air: String,
     /// How much of the foliage and small props the scatter module strews (0 none to 1 all of it,
     /// [`GraphicsSettings::foliage_density`]): fewer instances of the same scatter, never others.
     pub foliage: f64,
@@ -244,6 +275,7 @@ impl Default for GraphicsSettings {
             shadows: "high".into(),
             shadow_lights: 4,
             shadow_views: 0,
+            air: "high".into(),
             foliage: 1.0,
             interpolation: true,
         }
@@ -302,6 +334,11 @@ impl GraphicsSettings {
         ShadowBudget::Views(views)
     }
 
+    /// `air`, the default (`high`) when the file says something else.
+    pub fn air_quality(&self) -> AirQuality {
+        AirQuality::parse(&self.air).unwrap_or_default()
+    }
+
     /// Why these values are not allowed, if they are not (what `settings_set` refuses).
     pub fn check(&self) -> Result<(), String> {
         if self.resolution.trim() != "auto" && self.window_size().is_none() {
@@ -329,6 +366,9 @@ impl GraphicsSettings {
         }
         if ShadowQuality::parse(&self.shadows).is_none() {
             return Err(format!("graphics.shadows `{}` is not one of {}", self.shadows, ShadowQuality::NAMES.join(", ")));
+        }
+        if AirQuality::parse(&self.air).is_none() {
+            return Err(format!("graphics.air `{}` is not one of {}", self.air, AirQuality::NAMES.join(", ")));
         }
         if DlssChoice::parse(&self.dlss).is_none() {
             return Err(format!("graphics.dlss `{}` is not one of {}", self.dlss, DlssChoice::NAMES.join(", ")));
@@ -564,6 +604,9 @@ mod tests {
         assert_eq!(g.window_size(), Some((1920, 1080)));
         assert_eq!(g.scale(), 2.0);
         assert_eq!(g.shadow_quality(), ShadowQuality::High, "an unknown word is the default");
+        assert_eq!(GraphicsSettings { air: "thick".into(), ..default() }.air_quality(), AirQuality::High);
+        assert_eq!(GraphicsSettings { air: " Low".into(), ..default() }.air_quality(), AirQuality::Low);
+        assert_eq!(GraphicsSettings::default().air_quality(), AirQuality::High, "the air as the content writes it by default");
         assert_eq!(GraphicsSettings { resolution: "10x10".into(), ..default() }.window_size(), None);
         assert_eq!(GraphicsSettings { resolution: "auto".into(), ..default() }.window_size(), None);
         assert_eq!(GraphicsSettings::default().shadow_light_budget(), 4, "four shadow lights by default");
@@ -599,6 +642,8 @@ mod tests {
         assert!(bad.contains("graphics.shadow_lights 65") && bad.contains("0 to 64"), "{bad}");
         let bad = GraphicsSettings { shadow_views: 385, ..default() }.check().unwrap_err();
         assert!(bad.contains("graphics.shadow_views 385") && bad.contains("to 384"), "{bad}");
+        let bad = GraphicsSettings { air: "thick".into(), ..default() }.check().unwrap_err();
+        assert!(bad.contains("graphics.air `thick`") && bad.contains("off, low, high"), "{bad}");
         let mut controls = ControlSettings::default();
         controls.hold_or_toggle.insert("gameplay.sprint".into(), "tap".into());
         assert!(controls.check().unwrap_err().contains("press, hold, toggle"));

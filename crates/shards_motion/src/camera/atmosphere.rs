@@ -17,6 +17,8 @@ use crate::controller::MotionState;
 use crate::physics::{Collider, PhysicsWorld, Volume, VolumeKind};
 #[cfg(feature = "render")]
 use shards_core::LocalPlayer;
+#[cfg(feature = "render")]
+use shards_settings::AirQuality;
 
 /// Atmosphere for a room trigger. The definition id is the trigger's name.
 ///
@@ -343,6 +345,7 @@ fn apply_atmosphere(
     tuning: Res<crate::camera::CameraTuning>,
     clock: Option<Res<AtmosphereClock>>,
     db: Option<Res<shards_content::ContentDb>>,
+    settings: Option<Res<shards_settings::GraphicsSettings>>,
     players: Query<&MotionState, With<LocalPlayer>>,
     volumes: Query<&Volume>,
     world: Option<Res<PhysicsWorld>>,
@@ -351,6 +354,7 @@ fn apply_atmosphere(
 ) {
     let player = players.iter().next();
     let scatter = scatter_of(&tuning);
+    let air = air_quality(settings.as_deref());
     let share = ease_share(clock.map_or(f32::INFINITY, |clock| clock.dt), scatter.map_or(0.0, |scatter| scatter.blend_s));
     for (entity, transform, distance_fog, volumetric_fog, current) in &cameras {
         let room = db.as_deref().and_then(|db| {
@@ -374,13 +378,14 @@ fn apply_atmosphere(
                 _ => want,
             });
         let shafts = match (room.and_then(|def| def.shafts.as_ref()), scatter) {
+            _ if air == AirQuality::Off => None,
             (Some(settings), _) => Some(bevy::light::VolumetricFog {
-                step_count: settings.steps,
+                step_count: air_steps(air, settings.steps),
                 ambient_intensity: settings.ambient,
                 ..default()
             }),
             (None, Some(scatter)) => Some(bevy::light::VolumetricFog {
-                step_count: scatter.steps,
+                step_count: air_steps(air, scatter.steps),
                 ambient_intensity: scatter.ambient,
                 ambient_color: scatter.bevy_color(),
                 ..default()
@@ -428,6 +433,15 @@ fn apply_atmosphere(
             (Some(want), Some(_)) => {
                 if volumetric_fog.is_none_or(|have| !same_volumetric_fog(have, &want)) {
                     camera.insert(want);
+                }
+            }
+            // Off is no volumetric fog at all, the camera's own too: kept aside until the air is back.
+            (None, saved) if air == AirQuality::Off => {
+                if let Some(have) = volumetric_fog {
+                    if saved.is_none() {
+                        set.volumetric_fog = Some(Some(*have));
+                    }
+                    camera.remove::<bevy::light::VolumetricFog>();
                 }
             }
             (None, Some(_)) => match set.volumetric_fog.take().expect("checked above") {
@@ -510,12 +524,29 @@ fn scatter_of(tuning: &crate::camera::CameraTuning) -> Option<&super::ScatterTun
     tuning.picture.scatter.as_ref().filter(|scatter| scatter.problems("scatter").is_empty())
 }
 
+/// The player's `graphics.air`; `high` (the content as written) in a game without the settings.
+#[cfg(feature = "render")]
+fn air_quality(settings: Option<&shards_settings::GraphicsSettings>) -> AirQuality {
+    settings.map_or(AirQuality::High, shards_settings::GraphicsSettings::air_quality)
+}
+
+/// The samples per ray the camera's volumetric fog takes for content that asks for `steps`: half under `low`, and
+/// never fewer than the 8 the content may ask for.
+#[cfg(feature = "render")]
+fn air_steps(air: AirQuality, steps: u32) -> u32 {
+    match air {
+        AirQuality::Low => (steps / 2).max(8).min(steps),
+        AirQuality::Off | AirQuality::High => steps,
+    }
+}
+
 #[cfg(feature = "render")]
 #[allow(clippy::too_many_arguments, reason = "Bevy system inputs for room and camera fog state")]
 fn update_fog_volumes(
     tuning: Res<crate::camera::CameraTuning>,
     clock: Option<Res<AtmosphereClock>>,
     db: Option<Res<shards_content::ContentDb>>,
+    settings: Option<Res<shards_settings::GraphicsSettings>>,
     players: Query<&MotionState, With<LocalPlayer>>,
     volumes: Query<&Volume>,
     physics: Option<Res<PhysicsWorld>>,
@@ -548,9 +579,11 @@ fn update_fog_volumes(
                 .and_then(|world| active_at_camera(db, world, at))
         }),
     });
-    // Every room with a volume to draw, the active one or not: the ones the player left fade out.
+    // Every room with a volume to draw, the active one or not: the ones the player left fade out. Under
+    // `graphics.air = "off"` there are none, and the map-wide one goes too.
+    let air_off = air_quality(settings.as_deref()) == AirQuality::Off;
     let mut wanted = std::collections::BTreeMap::new();
-    for (owner, volume, collider, global) in &rooms {
+    for (owner, volume, collider, global) in rooms.iter().filter(|_| !air_off) {
         let VolumeKind::Trigger { name } = &volume.kind else {
             continue;
         };
@@ -628,7 +661,7 @@ fn update_fog_volumes(
     }
 
     // The map-wide scatter: one volume around the world camera, there while a camera is.
-    let want = scatter.zip(camera_at);
+    let want = scatter.zip(camera_at).filter(|_| !air_off);
     let target = if room_covers { 0.0 } else { 1.0 };
     let mut have = false;
     for (entity, mut volume, mut transform, mut fog) in &mut map_wide {
@@ -1138,6 +1171,77 @@ mod tests {
             }
             let (red, start, end) = linear(&stand);
             assert!((red - 1.0).abs() < 1e-4 && (start, end) == (5.0, 65.0), "and arrives: {red} {start} {end}");
+        }
+
+        #[test]
+        fn the_players_air_setting_halves_the_samples_or_leaves_only_the_haze_at_once() {
+            let mut stand = stand(2.0);
+            stand.pass(0.1);
+            let steps = |stand: &Stand| stand.app.world().get::<VolumetricFog>(stand.camera).map(|fog| fog.step_count);
+            assert_eq!(steps(&stand), Some(32), "no settings is the content as written");
+            let set = |stand: &mut Stand, air: &str| {
+                stand.app.insert_resource(shards_settings::GraphicsSettings { air: air.into(), ..default() });
+            };
+
+            set(&mut stand, "low");
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), Some(16));
+            stand.enter(Some(stand.pit));
+            stand.pass(4.0);
+            assert_eq!(steps(&stand), Some(12), "a room's shafts are halved too");
+
+            set(&mut stand, "off");
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), None, "no volumetric fog on the camera");
+            assert!(stand.rooms().is_empty() && stand.map_wide().is_empty(), "and no volumes, without a fade");
+            assert!((linear(&stand).1 - 5.0).abs() < 0.01, "the room's haze stays");
+
+            set(&mut stand, "high");
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), Some(24));
+            assert_eq!(stand.rooms().len(), 1, "the room's volume comes back, fading in");
+            assert_eq!(air_steps(AirQuality::Low, 8), 8, "never fewer than the content's least");
+            assert_eq!(air_steps(AirQuality::Low, 12), 8);
+        }
+
+        #[test]
+        fn off_takes_away_a_cameras_own_volumetric_fog_too_and_gives_it_back_with_the_air() {
+            let own = VolumetricFog { step_count: 7, ambient_intensity: 0.3, ..default() };
+            let steps = |stand: &Stand| stand.app.world().get::<VolumetricFog>(stand.camera).map(|fog| fog.step_count);
+            let set = |stand: &mut Stand, air: &str| {
+                stand.app.insert_resource(shards_settings::GraphicsSettings { air: air.into(), ..default() });
+            };
+            let scatter = |stand: &mut Stand, on: bool| {
+                stand.app.world_mut().resource_mut::<CameraTuning>().picture.scatter =
+                    on.then(|| ScatterTuning { radius: 20.0, ambient: 0.1, ..default() });
+            };
+
+            // Off from the start, with no fog of the content's put on yet.
+            let mut stand = stand(0.0);
+            stand.app.world_mut().entity_mut(stand.camera).insert(own);
+            set(&mut stand, "off");
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), None, "off from the start");
+            set(&mut stand, "high");
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), Some(32), "the content's scatter");
+            scatter(&mut stand, false);
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), Some(7), "and the camera's own when the content lets go");
+
+            // Off after the content's fog was put on.
+            scatter(&mut stand, true);
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), Some(32));
+            set(&mut stand, "off");
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), None, "off over the content's fog");
+            scatter(&mut stand, false);
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), None, "still off when the content lets go");
+            set(&mut stand, "high");
+            stand.pass(0.1);
+            assert_eq!(steps(&stand), Some(7), "the camera's own, kept all along");
         }
 
         #[test]
