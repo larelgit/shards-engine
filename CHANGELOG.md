@@ -671,6 +671,13 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
 - `npc_navmesh.scenario` waits on the event it means everywhere (the return home waits for `home → idle` instead of a fixed 900 ticks) and states the measured timings; it passes from every start tick tried (live and in-process, `npc_navmesh_passes_from_any_start_tick`). Its reference replay `tests/replays/npc_navmesh.json` is recorded again (shorter: only the scenario changed, no gameplay).
 
 ### Changed
+- The scattered light (Bevy's volumetric fog: `picture.scatter`, the rooms' `shafts`) is drawn at half the picture's
+  size each way and laid over it with an upsample that keeps to the edges of geometry, in a pass of the engine's own
+  (`shards_motion::camera`'s `AirAtHalfSize`, Bevy's raymarch unchanged). It costs about a quarter of what it did: on
+  an RTX 5080 at 2560x1440, in the heaviest room measured (a fight, up to nine lamps lighting the air, 24 steps), the
+  air took 5.8 ms more GPU time a frame than with none, and takes 1.5 ms. The air is a little softer at a lamp's
+  brightest spot; light does not bleed over an edge onto what is in front of it. Under an upscaling DLSS mode it is
+  half the size the world is drawn at. What a game sets is unchanged.
 - The ids of what a level, an encounter or a region places changed (they are named now, see "Added"): the
   reference replays were recorded again, and a game's must be too. A test or a scenario that named such an entity by a
   counted id (`e26`) names it by its new one or, better, finds it by name. The counted ids of everything else (the
