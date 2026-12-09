@@ -12,8 +12,8 @@
 //! 2. `air_march.wesl`: Bevy's raymarch, its arithmetic unchanged, once per volume into a half-size texture, each
 //!    ray ending at its block's depth and the volumes blended "over" one another as Bevy blends them onto the
 //!    picture; the same march keeps the air up to the block's nearest depth in a second texture;
-//! 3. `air_composite.wesl`: each pixel takes the four nearest texels of that texture, bilinearly where its depth
-//!    lies on the surface their depths describe, and elsewhere weighted by how near each one's depth, and its
+//! 3. `air_composite.wesl`: each pixel takes the four nearest texels of that texture, bilinearly where their depths
+//!    lie on one plane and its own depth on it, and elsewhere weighted by how near each one's depth, and its
 //!    block's nearest depth, is to its own (so the air beyond an edge does not bleed onto what is in front of it,
 //!    even onto a speck nearer than every texel around it), and blends the result onto the picture as Bevy's fog
 //!    does.

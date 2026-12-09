@@ -1,6 +1,6 @@
 // The air at half the picture's size, step 3 (camera::air_render): the half-size air laid over the picture. Each
-// pixel takes the four texels of the half-size air around it. Where its depth is the depth the four texels' own
-// (`air_downsample.wesl`) put there, it lies on their surface and takes them as a bilinear filter would; elsewhere
+// pixel takes the four texels of the half-size air around it. Where their depths (`air_downsample.wesl`) lie on one
+// plane and its own depth on it too, it lies on their surface and takes them as a bilinear filter would; elsewhere
 // an edge of geometry runs among them, and each texel's two samples, its air to its depth and to its block's
 // nearest depth, count as much as their depths are near the pixel's, so the air of a wall beyond the edge does not
 // bleed onto the pipe in front of it, nor the pipe's onto the wall. The pixel's own block is one of the four, and
@@ -20,8 +20,8 @@ import bevy_pbr::render::view_transformations::depth_ndc_to_view_z;
 @group(1) @binding(2) var air: texture_2d<f32>;
 @group(1) @binding(3) var air_near: texture_2d<f32>;
 
-// How far the pixel's inverse depth may be from the one the four texels interpolate to, as a share of its own,
-// for the pixel to count as on their surface.
+// How far the four texels' inverse depths may stray from one plane (as a share of the nearest's), and the pixel's
+// from the one they interpolate to (as a share of its own), for the pixel to count as on their surface.
 const PLANE_TOLERANCE: f32 = 0.02;
 // Across an edge, the gap between a texel's depth and the pixel's (as a share of the pixel's) at which the texel
 // counts half: a texel a little nearer or farther counts almost fully, one twice that hardly at all.
@@ -53,6 +53,9 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
 
     var plain = vec4(0.0);
     var inverse_depth = 0.0;
+    // The four texels' inverse depths, the diagonals' sums set against each other, and the nearest of their depths.
+    var twist = 0.0;
+    var nearest = 3.4e38;
     var sum = vec4(0.0);
     var total = 0.0;
     for (var corner = 0; corner < 4; corner += 1) {
@@ -64,13 +67,19 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         let near_value = textureLoad(air_near, texel, 0);
         plain += bilinear * value;
         inverse_depth += bilinear / texel_depths.r;
+        twist += select(-1.0, 1.0, offset.x == offset.y) / texel_depths.r;
+        nearest = min(nearest, texel_depths.r);
         let weight = bilinear * depth_weight(texel_depths.r, depth);
         let near_weight = bilinear * depth_weight(texel_depths.g, depth);
         sum += weight * depth_share(texel_depths.r, depth) * value;
         sum += near_weight * depth_share(texel_depths.g, depth) * near_value;
         total += weight + near_weight;
     }
-    if (abs(inverse_depth * depth - 1.0) <= PLANE_TOLERANCE) {
+    // On one plane the texels' inverse depths run linearly over the grid, as the downsample tests a block's four
+    // (its diagonals sum alike); a pixel at the depth they interpolate to lies on it. The checkerboard of an edge
+    // fails the first, so a pixel that only happens to sit at the depth between a near and a far texel is not
+    // given the far one's air.
+    if (abs(twist) * nearest <= PLANE_TOLERANCE && abs(inverse_depth * depth - 1.0) <= PLANE_TOLERANCE) {
         return plain;
     }
     return sum / max(total, 1e-30);
