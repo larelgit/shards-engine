@@ -1,9 +1,12 @@
 // The air at half the picture's size, step 3 (camera::air_render): the half-size air laid over the picture. Each
 // pixel takes the four texels of the half-size air around it. Where its depth is the depth the four texels' own
 // (`air_downsample.wesl`) put there, it lies on their surface and takes them as a bilinear filter would; elsewhere
-// an edge of geometry runs among them, and each texel counts as much as its depth is near the pixel's, so the air
-// of a wall beyond the edge does not bleed onto the pipe in front of it, nor the pipe's onto the wall. Blended onto
-// the picture as Bevy's fog is: the air's light added, the picture behind it dimmed by its alpha.
+// an edge of geometry runs among them, and each texel's two samples, its air to its depth and to its block's
+// nearest depth, count as much as their depths are near the pixel's, so the air of a wall beyond the edge does not
+// bleed onto the pipe in front of it, nor the pipe's onto the wall. The pixel's own block is one of the four, and
+// its nearest depth is no farther than the pixel's: a speck nearer than every texel's depth (a rivet before a lit
+// wall) still finds a sample at or in front of its own depth. Blended onto the picture as Bevy's fog is: the air's
+// light added, the picture behind it dimmed by its alpha.
 
 import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput;
 import bevy_pbr::render::mesh_view_bindings::view;
@@ -15,6 +18,7 @@ import bevy_pbr::render::view_transformations::depth_ndc_to_view_z;
 @group(1) @binding(0) var depth_texture: texture_depth_2d;
 @group(1) @binding(1) var half_depth: texture_2d<f32>;
 @group(1) @binding(2) var air: texture_2d<f32>;
+@group(1) @binding(3) var air_near: texture_2d<f32>;
 
 // How far the pixel's inverse depth may be from the one the four texels interpolate to, as a share of its own,
 // for the pixel to count as on their surface.
@@ -22,6 +26,19 @@ const PLANE_TOLERANCE: f32 = 0.02;
 // Across an edge, the gap between a texel's depth and the pixel's (as a share of the pixel's) at which the texel
 // counts half: a texel a little nearer or farther counts almost fully, one twice that hardly at all.
 const DEPTH_TOLERANCE: f32 = 0.05;
+
+// How much a sample of the air marched to `sample_depth` counts toward a pixel at `depth` across an edge. Capped
+// so that the weights of a pixel no sample is near (the sky past a thin rail) stay above zero.
+fn depth_weight(sample_depth: f32, depth: f32) -> f32 {
+    let gap = min(abs(sample_depth - depth) / max(depth, 1e-4), 4.0) / DEPTH_TOLERANCE;
+    return 1.0 / (1.0 + gap * gap * gap * gap);
+}
+
+// A sample marched farther than the pixel has air behind the pixel in it too: it gives the pixel only its own
+// depth's share of it.
+fn depth_share(sample_depth: f32, depth: f32) -> f32 {
+    return min(1.0, depth / sample_depth);
+}
 
 @fragment
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
@@ -42,17 +59,16 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         let offset = vec2(corner & 1, corner >> 1u);
         let texel = clamp(base + offset, vec2(0), last);
         let bilinear = select(1.0 - past.x, past.x, offset.x == 1) * select(1.0 - past.y, past.y, offset.y == 1);
-        let texel_depth = textureLoad(half_depth, texel, 0).r;
+        let texel_depths = textureLoad(half_depth, texel, 0).rg;
         let value = textureLoad(air, texel, 0);
+        let near_value = textureLoad(air_near, texel, 0);
         plain += bilinear * value;
-        inverse_depth += bilinear / texel_depth;
-        // Capped so that the weights of a pixel no texel is near (the sky past a thin rail) stay above zero.
-        let gap = min(abs(texel_depth - depth) / max(depth, 1e-4), 4.0) / DEPTH_TOLERANCE;
-        let weight = bilinear / (1.0 + gap * gap * gap * gap);
-        // A texel farther than the pixel marched air behind it too: it gives the pixel only its own depth's share,
-        // so a speck nearer than all four (a rivet in front of a lit wall) is not given the wall's air.
-        sum += weight * min(1.0, depth / texel_depth) * value;
-        total += weight;
+        inverse_depth += bilinear / texel_depths.r;
+        let weight = bilinear * depth_weight(texel_depths.r, depth);
+        let near_weight = bilinear * depth_weight(texel_depths.g, depth);
+        sum += weight * depth_share(texel_depths.r, depth) * value;
+        sum += near_weight * depth_share(texel_depths.g, depth) * near_value;
+        total += weight + near_weight;
     }
     if (abs(inverse_depth * depth - 1.0) <= PLANE_TOLERANCE) {
         return plain;

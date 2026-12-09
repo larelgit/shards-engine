@@ -8,7 +8,8 @@
 // quad at the near plane from inside it) and intersects the back faces' planes, where this pass draws one triangle
 // over the half-size texture and intersects the volume's unit cube, and the end is the depth of the texel's block
 // (`air_downsample.wesl`) rather than of one pixel. The atmosphere's transmittance (Bevy's `ATMOSPHERE`) is left
-// out: no camera of the engine draws one.
+// out: no camera of the engine draws one. Beside the air to the block's depth, the same march keeps the air up to
+// the block's nearest depth (`AirOut::near`), for a pixel of the block nearer than every texel around it.
 
 import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput;
 import bevy_pbr::render::mesh_view_bindings::{globals, lights, view, clustered_lights};
@@ -67,6 +68,19 @@ struct AirVolume {
 /// 1 / (4π)
 const FRAC_4_PI: f32 = 0.07957747154594767;
 
+/// The air along a texel's ray, to its block's depth and to its block's nearest depth, each as Bevy's fog returns
+/// it: the light scattered toward the eye and, in alpha, how much of what is behind it the air hides.
+struct AirOut {
+    @location(0) air: vec4<f32>,
+    @location(1) near: vec4<f32>,
+}
+
+/// The share of a step of the march that lies before the block's nearest depth, `near_steps` steps along the ray:
+/// each step stands for the stretch from its sample to the next.
+fn near_share(near_steps: f32, step: u32) -> f32 {
+    return clamp(near_steps - f32(step), 0.0, 1.0);
+}
+
 /// The common Henyey-Greenstein asymmetric phase function (Bevy's).
 fn henyey_greenstein(neg_LdotV: f32) -> f32 {
     let g = volumetric_fog.scattering_asymmetry;
@@ -75,7 +89,7 @@ fn henyey_greenstein(neg_LdotV: f32) -> f32 {
 }
 
 @fragment
-fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
+fn fragment(in: FullscreenVertexOutput) -> AirOut {
     // Unpack the `volumetric_fog` settings.
     let uvw_from_world = volumetric_fog.uvw_from_world;
     let fog_color = volumetric_fog.fog_color;
@@ -115,7 +129,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let local_direction = (volumetric_fog.local_from_view * vec4(Rd_view, 0.0)).xyz;
     let parallel = abs(local_direction) < vec3(1e-7);
     if (any(parallel & (abs(local_origin) > vec3(0.5)))) {
-        return vec4(0.0);
+        return AirOut(vec4(0.0), vec4(0.0));
     }
     let safe_direction = select(local_direction, vec3(1.0), parallel);
     let t_a = select((vec3(-0.5) - local_origin) / safe_direction, vec3(-1e30), parallel);
@@ -124,12 +138,13 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let t_leave = min(min(max(t_a.x, t_b.x), max(t_a.y, t_b.y)), max(t_a.z, t_b.z));
     let t_start = max(t_enter, length(near_pos));
     if (t_leave <= t_start) {
-        return vec4(0.0);
+        return AirOut(vec4(0.0), vec4(0.0));
     }
     let view_start_pos = Rd_view * t_start;
 
     // Bevy's depths along the view: the end is the nearer of where the ray leaves the volume and the block's depth.
-    let view_end_depth_from_buffer = textureLoad(half_depth, half_texel, 0).r;
+    let block_depths = textureLoad(half_depth, half_texel, 0).rg;
+    let view_end_depth_from_buffer = block_depths.r;
     let end_depth_view = min(-(Rd_view * t_leave).z, view_end_depth_from_buffer);
 
     // We assume world and view have the same scale here.
@@ -139,10 +154,13 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     // If the end is behind the start of the first opaque pixel, then we know it
     // is occluded, and we don't need to render it
     if (ray_length_view == 0.0) {
-        return vec4(0.0, 0.0, 0.0, 0.0);
+        return AirOut(vec4(0.0), vec4(0.0));
     }
     let inv_step_count = 1.0 / f32(step_count);
     let step_size_world = ray_length_view * inv_step_count;
+    // How far along the ray the block's nearest depth is, in the length along the view and in steps.
+    let near_length_view = clamp(block_depths.g - start_depth_view, 0.0, ray_length_view);
+    let near_steps = near_length_view / step_size_world;
 
     let directional_light_count = lights.n_directional_lights;
 
@@ -155,11 +173,18 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     // Use Beer's law again to accumulate the ambient light all along the path.
     var accumulated_color = exp(-ray_length_view * (absorption + scattering)) * ambient_color *
         ambient_intensity;
+    // The same, and all that follows, up to the block's nearest depth: none where that is before the volume.
+    var near_color = select(
+        vec3(0.0),
+        exp(-near_length_view * (absorption + scattering)) * ambient_color * ambient_intensity,
+        near_length_view > 0.0
+    );
 
     // This is the amount of the background that shows through. We're actually
     // going to recompute this over and over again for each directional light,
     // coming up with the same values each time.
     var background_alpha = 1.0;
+    var near_alpha = 1.0;
 
     // If we have a density texture, transform to its local space.
     @if(DENSITY_TEXTURE)
@@ -188,6 +213,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
 
         // Reset `background_alpha` for a new raymarch.
         background_alpha = 1.0;
+        near_alpha = 1.0;
 
         // Start raymarching.
         for (var step = 0u; step < step_count; step += 1u) {
@@ -217,6 +243,8 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
 
             // Process absorption and out-scattering.
             background_alpha *= sample_attenuation;
+            let share = near_share(near_steps, step);
+            near_alpha *= exp(-step_size_world * share * density * (absorption + scattering));
 
             // Prepare to sample the shadow map.
             let cascade_index = get_cascade_index(light_index, P_view.z);
@@ -250,6 +278,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
                 // Accumulate the light.
                 accumulated_color += light_color_per_step * local_light_attenuation *
                     background_alpha;
+                near_color += light_color_per_step * local_light_attenuation * share * near_alpha;
             }
         }
     }
@@ -259,6 +288,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
 
     // Reset `background_alpha` for a new raymarch.
     background_alpha = 1.0;
+    near_alpha = 1.0;
 
     // Start raymarching.
     for (var step = 0u; step < step_count; step += 1u) {
@@ -348,11 +378,14 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         // Process absorption and out-scattering.
         background_alpha *= sample_attenuation;
         accumulated_color += sample_color * background_alpha;
+        let share = near_share(near_steps, step);
+        near_alpha *= exp(-step_size_world * share * density * (absorption + scattering));
+        near_color += sample_color * share * near_alpha;
     }
 
     // We're done! Return the color with alpha so it can be blended onto the
     // render target.
-    return vec4(accumulated_color, 1.0 - background_alpha);
+    return AirOut(vec4(accumulated_color, 1.0 - background_alpha), vec4(near_color, 1.0 - near_alpha));
 }
 
 fn fetch_point_shadow_without_normal(light_id: u32, frag_position: vec4<f32>, frag_coord_xy: vec2<f32>) -> f32 {

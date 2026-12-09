@@ -8,14 +8,15 @@
 //!
 //! 1. `air_downsample.wesl`: the depth of each 2x2 block of the drawn picture, as a distance along the view: the
 //!    depth at the block's centre where the four lie on one surface, and where an edge of geometry crosses the
-//!    block the nearest and the farthest of the four in a checkerboard;
+//!    block the nearest and the farthest of the four in a checkerboard; beside it, the nearest of the four;
 //! 2. `air_march.wesl`: Bevy's raymarch, its arithmetic unchanged, once per volume into a half-size texture, each
 //!    ray ending at its block's depth and the volumes blended "over" one another as Bevy blends them onto the
-//!    picture;
+//!    picture; the same march keeps the air up to the block's nearest depth in a second texture;
 //! 3. `air_composite.wesl`: each pixel takes the four nearest texels of that texture, bilinearly where its depth
-//!    lies on the surface their depths describe, and elsewhere weighted by how near each one's depth is to its own
-//!    (so the air beyond an edge does not bleed onto what is in front of it), and blends the result onto the
-//!    picture as Bevy's fog does.
+//!    lies on the surface their depths describe, and elsewhere weighted by how near each one's depth, and its
+//!    block's nearest depth, is to its own (so the air beyond an edge does not bleed onto what is in front of it,
+//!    even onto a speck nearer than every texel around it), and blends the result onto the picture as Bevy's fog
+//!    does.
 //!
 //! What a game sets is what it set before: `VolumetricFog` on the camera, `FogVolume`s, `VolumetricLight` on lamps.
 //! A camera without `VolumetricFog`, or a world without a lamp that lights the air, draws nothing here, as in Bevy.
@@ -98,6 +99,8 @@ struct AirViewResources {
     volumes: Vec<(u32, Option<AssetId<Image>>)>,
     half_depth: CachedTexture,
     air: CachedTexture,
+    /// The air up to each block's nearest depth.
+    air_near: CachedTexture,
 }
 
 /// One fog volume as one view sees it: Bevy's `VolumetricFogUniform`, with the volume's transform from view space
@@ -133,7 +136,8 @@ const UVW_FROM_LOCAL: Mat4 = Mat4::from_cols(
     vec4(0.5, 0.5, 0.5, 1.0),
 );
 
-const HALF_DEPTH_FORMAT: TextureFormat = TextureFormat::R32Float;
+/// A block's depth where the march ends (red) and its nearest depth (green).
+const HALF_DEPTH_FORMAT: TextureFormat = TextureFormat::Rg32Float;
 const AIR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
 #[derive(Resource)]
@@ -207,7 +211,7 @@ fn init_air_pipeline(
             "air composite",
             &BindGroupLayoutEntries::sequential(
                 ShaderStages::FRAGMENT,
-                (depth(multisampled), unfilterable(), unfilterable()),
+                (depth(multisampled), unfilterable(), unfilterable(), unfilterable()),
             ),
         )
     });
@@ -240,13 +244,13 @@ impl SpecializedRenderPipeline for AirPipeline {
             dst_factor: BlendFactor::OneMinusSrcAlpha,
             operation: BlendOperation::Add,
         };
-        let (label, shader, layout, format, blend) = match key.pass {
+        let target = |format, blend| Some(ColorTargetState { format, blend, write_mask: ColorWrites::ALL });
+        let (label, shader, layout, targets) = match key.pass {
             AirPass::Downsample => (
                 "air downsample pipeline",
                 &self.downsample_shader,
                 &self.downsample_layouts[usize::from(multisampled)],
-                HALF_DEPTH_FORMAT,
-                None,
+                vec![target(HALF_DEPTH_FORMAT, None)],
             ),
             AirPass::March { density } => {
                 // Hardware 2x2 filtering of the shadow maps, as Bevy's fog has.
@@ -254,39 +258,36 @@ impl SpecializedRenderPipeline for AirPipeline {
                 if density {
                     shader_defs.push("DENSITY_TEXTURE".into());
                 }
+                let blend = Some(BlendState { color: over, alpha: over });
                 (
                     "air march pipeline",
                     &self.march_shader,
                     &self.march_layouts[usize::from(density)],
-                    AIR_FORMAT,
-                    Some(BlendState { color: over, alpha: over }),
+                    vec![target(AIR_FORMAT, blend), target(AIR_FORMAT, blend)],
                 )
             }
             AirPass::Composite => (
                 "air composite pipeline",
                 &self.composite_shader,
                 &self.composite_layouts[usize::from(multisampled)],
-                key.target_format,
-                Some(BlendState {
-                    color: over,
-                    alpha: BlendComponent {
-                        src_factor: BlendFactor::Zero,
-                        dst_factor: BlendFactor::One,
-                        operation: BlendOperation::Add,
-                    },
-                }),
+                vec![target(
+                    key.target_format,
+                    Some(BlendState {
+                        color: over,
+                        alpha: BlendComponent {
+                            src_factor: BlendFactor::Zero,
+                            dst_factor: BlendFactor::One,
+                            operation: BlendOperation::Add,
+                        },
+                    }),
+                )],
             ),
         };
         RenderPipelineDescriptor {
             label: Some(label.into()),
             layout: vec![self.mesh_view_layouts.get_view_layout(key.view).main_layout, layout.clone()],
             vertex: self.fullscreen.clone(),
-            fragment: Some(FragmentState {
-                shader: shader.clone(),
-                shader_defs,
-                targets: vec![Some(ColorTargetState { format, blend, write_mask: ColorWrites::ALL })],
-                ..default()
-            }),
+            fragment: Some(FragmentState { shader: shader.clone(), shader_defs, targets, ..default() }),
             ..default()
         }
     }
@@ -402,7 +403,11 @@ fn prepare_air(
                 },
             )
         };
-        let (half_depth, air) = (texture("air half depth", HALF_DEPTH_FORMAT), texture("air", AIR_FORMAT));
+        let (half_depth, air, air_near) = (
+            texture("air half depth", HALF_DEPTH_FORMAT),
+            texture("air", AIR_FORMAT),
+            texture("air near", AIR_FORMAT),
+        );
         commands.entity(entity).insert(AirViewResources {
             downsample,
             march,
@@ -411,6 +416,7 @@ fn prepare_air(
             volumes,
             half_depth,
             air,
+            air_near,
         });
     }
 }
@@ -457,7 +463,12 @@ fn draw_air(
     let composite_group = device.create_bind_group(
         "air composite",
         &layout(&pipeline.composite_layouts[multisampled]),
-        &BindGroupEntries::sequential((depth, &resources.half_depth.default_view, &resources.air.default_view)),
+        &BindGroupEntries::sequential((
+            depth,
+            &resources.half_depth.default_view,
+            &resources.air.default_view,
+            &resources.air_near.default_view,
+        )),
     );
 
     let diagnostics = ctx.diagnostic_recorder();
@@ -488,8 +499,15 @@ fn draw_air(
     }
 
     {
-        let mut render_pass =
-            encoder.begin_render_pass(&pass("air march pass", &attachment(&resources.air.default_view, clear)));
+        let marched = [&resources.air, &resources.air_near].map(|texture| {
+            Some(RenderPassColorAttachment {
+                view: &texture.default_view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: Operations { load: clear, store: StoreOp::Store },
+            })
+        });
+        let mut render_pass = encoder.begin_render_pass(&pass("air march pass", &marched));
         render_pass.set_bind_group(0, &view_bind_group.main, &view_bind_group.main_offsets);
         for (offset, density) in &resources.volumes {
             let density = density.and_then(|density| images.get(density));

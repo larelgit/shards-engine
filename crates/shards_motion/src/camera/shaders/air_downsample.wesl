@@ -3,7 +3,9 @@
 // rays of neighbouring texels end alike and the upsample can blend them as smoothly as a surface's own pixels.
 // Where an edge of geometry crosses a block, the texels alternate between the nearest and the farthest of their
 // four in a checkerboard, so that the upsample finds a near and a far depth among a pixel's four neighbours and
-// takes the air of the one at its own depth.
+// takes the air of the one at its own depth. Beside it (green) every texel keeps its block's nearest depth, up to
+// which the march keeps the air apart: a speck nearer than every texel around it (a rail a pixel wide before a lit
+// wall) has the air of its own block's nearest depth, not of the wall's.
 
 import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput;
 import bevy_pbr::render::mesh_view_bindings::view;
@@ -51,5 +53,5 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     if (off_plane > PLANE_TOLERANCE || far > EDGE_RATIO * near) {
         depth = select(far, near, ((half_texel.x + half_texel.y) & 1) == 0);
     }
-    return vec4(depth, 0.0, 0.0, 0.0);
+    return vec4(depth, near, 0.0, 0.0);
 }

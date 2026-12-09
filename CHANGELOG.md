@@ -676,8 +676,9 @@ Changes that land in the main branch after phases C–E (`0.4.0`) go here.
   (`shards_motion::camera`'s `AirAtHalfSize`, Bevy's raymarch unchanged). It costs about a quarter of what it did: on
   an RTX 5080 at 2560x1440, in the heaviest room measured (a fight, up to nine lamps lighting the air, 24 steps), the
   air took 5.8 ms more GPU time a frame than with none, and takes 1.5 ms. The air is a little softer at a lamp's
-  brightest spot; light does not bleed over an edge onto what is in front of it. Under an upscaling DLSS mode it is
-  half the size the world is drawn at. What a game sets is unchanged.
+  brightest spot; light does not bleed over an edge onto what is in front of it, a thin rail or a rivet before a lit
+  wall included. Under an upscaling DLSS mode it is half the size the world is drawn at. What a game sets is
+  unchanged.
 - The ids of what a level, an encounter or a region places changed (they are named now, see "Added"): the
   reference replays were recorded again, and a game's must be too. A test or a scenario that named such an entity by a
   counted id (`e26`) names it by its new one or, better, finds it by name. The counted ids of everything else (the
