@@ -22,6 +22,8 @@
 //! commands.trigger(AddTrauma(0.4));
 //! ```
 
+#[cfg(feature = "render")]
+mod air_render;
 #[cfg(feature = "dlss")]
 pub mod dlss;
 pub mod first_person;
@@ -247,6 +249,8 @@ pub(crate) fn plugin(app: &mut App) {
     atmosphere::register(app);
     #[cfg(feature = "render")]
     atmosphere::plugin(app);
+    #[cfg(feature = "render")]
+    air_render::plugin(app);
     #[cfg(feature = "render")]
     systems::plugin(app);
 }
