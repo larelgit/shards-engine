@@ -24,7 +24,9 @@ fn linear_depth(texel: vec2<i32>) -> f32 {
 
 // How far a block's four depths may stray from one plane (in inverse depth, as a share of the nearest's) and how
 // many times the nearest the farthest may be before the block is taken for an edge rather than one surface. A
-// floor seen nearly edge-on stays one surface however fast its depth runs away.
+// floor seen so nearly edge-on that its depth runs away farther than that within a block is taken for an edge too:
+// its four depths are those of a silhouette along the block's columns, which only the ratio tells from it, and the
+// checkerboard still gives the upsample each of its pixels' depths.
 const PLANE_TOLERANCE: f32 = 0.02;
 const EDGE_RATIO: f32 = 1.5;
 

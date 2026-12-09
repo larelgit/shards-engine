@@ -49,7 +49,9 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         // Capped so that the weights of a pixel no texel is near (the sky past a thin rail) stay above zero.
         let gap = min(abs(texel_depth - depth) / max(depth, 1e-4), 4.0) / DEPTH_TOLERANCE;
         let weight = bilinear / (1.0 + gap * gap * gap * gap);
-        sum += weight * value;
+        // A texel farther than the pixel marched air behind it too: it gives the pixel only its own depth's share,
+        // so a speck nearer than all four (a rivet in front of a lit wall) is not given the wall's air.
+        sum += weight * min(1.0, depth / texel_depth) * value;
         total += weight;
     }
     if (abs(inverse_depth * depth - 1.0) <= PLANE_TOLERANCE) {

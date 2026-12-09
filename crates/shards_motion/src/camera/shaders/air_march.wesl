@@ -95,10 +95,12 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let exposure = view.exposure;
 
     // This texel stands for a 2x2 block of the picture: its ray goes through the block's centre, and the lights'
-    // clusters and the shadows are looked up as for a pixel there.
+    // clusters and the shadows are looked up as for a pixel there. The last block of an odd-sized picture is one
+    // pixel wide or tall: its ray goes through that pixel's centre, inside the picture.
     let position = in.position;
     let half_texel = vec2<i32>(floor(position.xy));
-    let frag_coord = vec4(view.viewport.xy + 2.0 * floor(position.xy) + 1.0, 0.0, 1.0);
+    let block_centre = min(2.0 * floor(position.xy) + 1.0, view.viewport.zw - 0.5);
+    let frag_coord = vec4(view.viewport.xy + block_centre, 0.0, 1.0);
 
     // The ray (Bevy's), from the eye through the near plane at this point.
     let Rd_ndc = vec3(frag_coord_to_ndc(frag_coord).xy, 1.0);
@@ -107,12 +109,17 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let Rd_world = normalize(position_ndc_to_world(Rd_ndc) - view.world_position);
 
     // Where the ray is inside the volume's unit cube, in distances along it: from where it enters the cube (or the
-    // near plane, from inside it), as Bevy's front faces or near quad start it, to where it leaves.
+    // near plane, from inside it), as Bevy's front faces or near quad start it, to where it leaves. A ray parallel
+    // to a pair of faces misses the cube if it runs outside them and is not bounded by them if it runs between.
     let local_origin = (volumetric_fog.local_from_view * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     let local_direction = (volumetric_fog.local_from_view * vec4(Rd_view, 0.0)).xyz;
-    let safe_direction = select(local_direction, vec3(1e-7), abs(local_direction) < vec3(1e-7));
-    let t_a = (vec3(-0.5) - local_origin) / safe_direction;
-    let t_b = (vec3(0.5) - local_origin) / safe_direction;
+    let parallel = abs(local_direction) < vec3(1e-7);
+    if (any(parallel & (abs(local_origin) > vec3(0.5)))) {
+        return vec4(0.0);
+    }
+    let safe_direction = select(local_direction, vec3(1.0), parallel);
+    let t_a = select((vec3(-0.5) - local_origin) / safe_direction, vec3(-1e30), parallel);
+    let t_b = select((vec3(0.5) - local_origin) / safe_direction, vec3(1e30), parallel);
     let t_enter = max(max(min(t_a.x, t_b.x), min(t_a.y, t_b.y)), min(t_a.z, t_b.z));
     let t_leave = min(min(max(t_a.x, t_b.x), max(t_a.y, t_b.y)), max(t_a.z, t_b.z));
     let t_start = max(t_enter, length(near_pos));
