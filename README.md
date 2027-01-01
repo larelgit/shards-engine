@@ -21,6 +21,18 @@
 
 Shards is built on Bevy 0.20. A game depends on one crate, `shards`, and gets a fixed-tick simulation, physics, a character controller, data-driven combat, generated regions, NPC enemies, co-op, saves, UI, audio and the tools to package it for players. All of it is open to agents (Claude Code, Codex and the like) through the `shards` CLI: the world as text, typed actions, time on demand, replays and snapshots.
 
+## Built with Shards: Cranium
+
+Cranium is an in-development, narrative first-person game built on Shards. The preview below shows footage captured in the game itself.
+
+<p align="center">
+  <a href="https://www.linkedin.com/feed/update/urn:li:activity:7544583143614398464/"><img src="docs/media/cranium-preview.webp" width="640" alt="Cranium gameplay preview captured in the Shards engine"></a>
+  <br>
+  <sub>Cranium — in-engine gameplay footage. <a href="https://www.linkedin.com/feed/update/urn:li:activity:7544583143614398464/">Watch the original video.</a></sub>
+</p>
+
+## Terminal-driven sandbox
+
 <p align="center">
   <img src="docs/media/fight.gif" width="640" alt="The sandbox's boss, the Frost Warden, swings at the player; a red zone on the ground shows where the strike lands, and the player hits back">
   <br>
@@ -38,7 +50,7 @@ Shards is built on Bevy 0.20. A game depends on one crate, `shards`, and gets a 
 
 ## What an agent sees
 
-A fight like the one in the GIF, from the terminal. The game runs paused, so nothing happens between commands. The agent runs time until the boss winds up, reads where the strike will land, and rolls away. This is real output from the sandbox (`cargo shards` in this repository), shortened where it says `…`:
+The Frost Warden sandbox fight shown above, from the terminal. The game runs paused, so nothing happens between commands. The agent runs time until the boss winds up, reads where the strike will land, and rolls away. This is real output from the sandbox (`cargo shards` in this repository), shortened where it says `…`:
 
 ```console
 $ shards step 300 --until "journal:winds up"
