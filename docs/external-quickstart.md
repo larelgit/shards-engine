@@ -2,13 +2,11 @@
 
 This guide starts a game in a **separate directory**, using Shards as its sole Cargo dependency. No model, API key or engine-side coding agent is required. The goal is to compile the template, drive its hero from a terminal and verify a prerecorded session before changing the game.
 
-## Choose a revision
+## Choose a version
 
-Use commit `d251cef61c413adf7cae3f20b8c9e16eb8b4f489` for the template, engine dependency and CLI together. This is a **CI-verified development revision**, not a new release or a promise of API stability.
+Use the tag `v0.5.0` for the template, engine dependency and CLI together. While the version is `0.x`, a minor version may break the engine's API ([CHANGELOG.md](../CHANGELOG.md)). The template's automated CI job uses a local path dependency; this detached Git-dependency walkthrough has not yet been run by an external developer.
 
-[CI at this revision](https://github.com/larelgit/shards-engine/actions/runs/48391293829) completed successfully on December 9, 2026: 3,825 workspace tests and 8 performance tests passed (some tests skipped), the template passed 45 tests and verified its two reference replays, and the headless sandbox passed its live scenarios. The template's automated job uses a local path dependency; this detached Git-dependency walkthrough has not yet been run by an external developer.
-
-The older `v0.4.0` tag must not be treated as a green release: its [CI run](https://github.com/larelgit/shards-engine/actions/runs/39136357640) and [cross-platform replay run](https://github.com/larelgit/shards-engine/actions/runs/39136357516) failed. The release changed the engine version without updating two snapshot-based replay fixtures and a hard-coded test value. [The fix](https://github.com/larelgit/shards-engine/commit/5fbb8bb917d2d615e78a6864a5c5fb5d98ac62dc) is included in the revision above.
+The older `v0.4.0` tag must not be treated as a green release: its [CI run](https://github.com/larelgit/shards-engine/actions/runs/39136357640) and [cross-platform replay run](https://github.com/larelgit/shards-engine/actions/runs/39136357516) failed. It changed the engine version without updating two snapshot-based replay fixtures and a hard-coded test value; `v0.5.0` includes the fix.
 
 ## 1. Prerequisites
 
@@ -27,7 +25,7 @@ Choose a fresh parent directory and make sure the two destination names do not a
 
 ```bash
 git clone https://github.com/larelgit/shards-engine shards-source
-git -C shards-source checkout --detach d251cef61c413adf7cae3f20b8c9e16eb8b4f489
+git -C shards-source checkout --detach v0.5.0
 cp -R shards-source/template shards-demo
 cd shards-demo
 ```
@@ -36,7 +34,7 @@ Windows (PowerShell):
 
 ```powershell
 git clone https://github.com/larelgit/shards-engine shards-source
-git -C shards-source checkout --detach d251cef61c413adf7cae3f20b8c9e16eb8b4f489
+git -C shards-source checkout --detach v0.5.0
 Copy-Item -LiteralPath .\shards-source\template -Destination .\shards-demo -Recurse
 Set-Location .\shards-demo
 ```
@@ -50,7 +48,7 @@ shards = { path = "../crates/shards", default-features = false }
 with
 
 ```toml
-shards = { git = "https://github.com/larelgit/shards-engine", rev = "d251cef61c413adf7cae3f20b8c9e16eb8b4f489", default-features = false }
+shards = { git = "https://github.com/larelgit/shards-engine", tag = "v0.5.0", default-features = false }
 ```
 
 Do not mix today's template with an older Git tag. Preserve the copied lockfile: let Cargo resolve the dependency source change once, then use `--locked` for repeatable checks. Do **not** delete the lockfile or run a blanket `cargo update` for this baseline.
@@ -64,7 +62,7 @@ cargo metadata --format-version 1
 cargo test --locked
 cargo run --locked -- --check-content
 cargo run --locked -- --worldgen-report valley --seeds 1..1000
-cargo install --locked shards_cli --git https://github.com/larelgit/shards-engine --rev d251cef61c413adf7cae3f20b8c9e16eb8b4f489
+cargo install --locked shards_cli --git https://github.com/larelgit/shards-engine --tag v0.5.0
 shards --version
 ```
 

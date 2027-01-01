@@ -15,14 +15,14 @@ you change the tag yourself. To follow unreleased changes on the main branch, pi
 ```toml
 # The game's Cargo.toml
 [dependencies]
-shards = { git = "https://github.com/larelgit/shards-engine", tag = "v0.4.0" }
+shards = { git = "https://github.com/larelgit/shards-engine", tag = "v0.5.0" }
 ```
 
 Use the `shards` CLI of the same version as the engine in the game (the `ai/*` protocol may change between minor
 versions):
 
 ```bash
-cargo install shards_cli --git https://github.com/larelgit/shards-engine --tag v0.4.0
+cargo install shards_cli --git https://github.com/larelgit/shards-engine --tag v0.5.0
 ```
 
 To move to a new version, change `tag`, run `cargo update -p shards`, read the "Changed" section of this
@@ -63,7 +63,14 @@ git push origin v0.1.0
 
 ## [Unreleased]
 
-Changes that land in the main branch after phases C–E (`0.4.0`) go here.
+Changes that land in the main branch after `0.5.0` go here.
+
+## [0.5.0] — 2027-01-01 — first person, levels, bosses and the picture
+
+Everything that landed in the main branch after phases C–E (`0.4.0`): the first-person pieces (look, crouch, use, weapons,
+shooting, movers, ladders), hand-made levels with a navmesh, baked light and rooms in sight, encounters, rules, voxel regions,
+boss scheduling, the picture (lights, haze, ambient occlusion, anti-aliasing, DLSS) and the nightly checks. "Changed" lists the
+breaking changes. Snapshots and saves of `0.4` are refused (a new release line).
 
 ### Added
 - `EngineConfig::level_pictures` (on by default): a game that shows nothing can turn it off for a run, and a placed
@@ -2007,7 +2014,8 @@ The first version: the engine as an environment that is driven from outside, wit
 - Replay hashes are computed from game data, not from the text for the AI. `observe` works out visibility from the subject, not from the window's camera.
 - `dodge` and `attack` explain a refusal instead of an empty `ok`.
 
-[Unreleased]: https://github.com/larelgit/shards-engine/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/larelgit/shards-engine/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/larelgit/shards-engine/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/larelgit/shards-engine/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/larelgit/shards-engine/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/larelgit/shards-engine/compare/v0.1.0...v0.2.0
