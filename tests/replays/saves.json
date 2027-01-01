@@ -9,7 +9,7 @@
     "tick": 7,
     "seed": 42,
     "tick_hz": 59.99999880000003,
-    "engine": "0.4.0",
+    "engine": "0.5.0",
     "state_hash": "abd00c8711b185e2",
     "checks": {
       "content": "2c313654e1017643",
