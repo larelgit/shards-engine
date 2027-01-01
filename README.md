@@ -14,6 +14,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#what-an-agent-sees">What an agent sees</a> ·
   <a href="#make-a-game-on-shards-step-by-step">Make a game</a> ·
+  <a href="docs/case-studies/headless-performance.md">Performance case study</a> ·
   <a href="docs/manual.md">Manual</a> ·
   <a href="template/README.md">Template</a> ·
   <a href="CHANGELOG.md">Changelog</a>
