@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="docs/external-quickstart.md">External developer quickstart</a> ·
   <a href="#what-an-agent-sees">What an agent sees</a> ·
   <a href="#make-a-game-on-shards-step-by-step">Make a game</a> ·
   <a href="docs/case-studies/headless-performance.md">Performance case study</a> ·
@@ -199,17 +200,19 @@ Run `shards` from the game folder or below it: the token that lets it talk to th
 
 A game is a separate repository with one dependency, `shards`. The starting point is [`template/`](template/README.md): a minimal game with a hero, an enemy, an arena, a generated valley, numbers in content, its own agent tool, a scenario, a replay and tests. Details for every step are in [`template/README.md`](template/README.md).
 
-1. **Copy the template and rename the package.**
+> If you are setting up Shards outside this repository for the first time, start with the [external developer quickstart](docs/external-quickstart.md), which pins matching template, engine and CLI revisions and includes Windows and Linux checks. The detached workflow still needs independent validation.
+
+1. **Copy the matching template and rename the package.** Start from a source checkout at the same revision as your game dependency (see the external developer quickstart).
    ```bash
    mkdir -p ~/games && cp -r template ~/games/pit && cd ~/games/pit && git init
    grep -rIl my_game . | grep -v Cargo.lock | xargs sed -i 's/my_game/pit/g'   # the package `pit` and the settings folder `SettingsAppId::new("pit")`; Cargo.lock fixes itself
    ```
-2. **Depend on the engine by git.** In `Cargo.toml`, replace the path (`../crates/shards`) with a git dependency. The template uses saves, co-op, screens and texts, so it needs the engine of phases C–E (`0.4.0`); the earlier versions `0.2.0` and `0.3.0` will not do. Pin the tag `v0.4.0`:
+2. **Depend on the engine by git.** In `Cargo.toml`, replace the path (`../crates/shards`) with a git dependency. The template uses saves, co-op, screens and texts, so it needs the engine of phases C–E (`0.4.0`); the earlier versions `0.2.0` and `0.3.0` will not do. For new external projects, use the CI-verified development revision below (rather than the older `v0.4.0` tag, whose CI had failures):
    ```toml
    [dependencies]
-   shards = { git = "https://github.com/larelgit/shards-engine", tag = "v0.4.0", default-features = false }
+   shards = { git = "https://github.com/larelgit/shards-engine", rev = "d251cef61c413adf7cae3f20b8c9e16eb8b4f489", default-features = false }
    ```
-   To follow unreleased changes on the main branch instead, pin a commit with `rev = "<hash>"`. The build does not change until you change `tag` or `rev`. `default-features = false` lets your game switch features (`render`, `remote`, `hot_reload`, `audio`, `gamepad`, …) on in its own `[features]`. There are no other dependencies: Bevy, serde and schemars come through `shards`. Install the CLI of the same version with `cargo install shards_cli --git https://github.com/larelgit/shards-engine --tag v0.4.0` (or `--rev <hash>` for a pinned commit). Versions and tags are described in [CHANGELOG.md](CHANGELOG.md).
+   Pin the template copy, dependency and CLI to the same revision. The build does not change until you change the git pin and lockfile. `default-features = false` lets your game switch features (`render`, `remote`, `hot_reload`, `audio`, `gamepad`, …) on in its own `[features]`. There are no other dependencies: Bevy, serde and schemars come through `shards`. Install the CLI of the same version with `cargo install --locked shards_cli --git https://github.com/larelgit/shards-engine --rev d251cef61c413adf7cae3f20b8c9e16eb8b4f489`. Versions and tags are described in [CHANGELOG.md](CHANGELOG.md).
 3. **`main` is one line, `build_app` assembles the engine and the game.** `shards::run` reads the command line and handles `kill` and a closed terminal; `EnginePlugins` is the whole engine from one `EngineConfig`.
    ```rust
    fn main() -> std::process::ExitCode {
@@ -283,7 +286,7 @@ The rules that keep a game deterministic (gameplay in `FixedUpdate`, randomness 
 
 ## Status
 
-All five phases of the engine spec are built, and the repository's tests and checks pass:
+All five phases of the engine spec are built. The recommended [development revision passed its CI checks](https://github.com/larelgit/shards-engine/actions/runs/48391293829):
 
 - **A:** the combat prototype;
 - **B:** the world: regions, NPCs, navmesh and Blender levels;
@@ -291,18 +294,21 @@ All five phases of the engine spec are built, and the repository's tests and che
 - **D:** UI, localization and audio;
 - **E:** the platform: looks, foliage, effects, performance budgets, Steam, packaging, crash reports and screenshots without a window.
 
-What remains needs hardware or accounts that these checks cannot reach:
+What remains needs clean external setups, hardware or accounts that these checks cannot reach:
+
+- detached template and matching installed CLI verified on Windows and Linux;
 
 - 60 FPS at 1080p on the target PC;
 - the packaged build on a clean Windows machine;
 - two players over the Steam relay from two accounts.
 
-The current release is `v0.4.0`: games pin that tag (step 2 above). Progress against the spec, item by item, is in [docs/engine-progress.md](docs/engine-progress.md).
+The published `v0.4.0` tag is not a validated stable release: its [CI](https://github.com/larelgit/shards-engine/actions/runs/39136357640) and [cross-platform replay run](https://github.com/larelgit/shards-engine/actions/runs/39136357516) failed. The subsequent fix is included in the CI-verified development revision recommended above. See the [external developer quickstart and release gates](docs/external-quickstart.md) for further checks. Progress against the spec, item by item, is in [docs/engine-progress.md](docs/engine-progress.md).
 
 Shards is being built for the game *Осколки Предела*, which lives in its own repository. Nothing from that game is in the engine code.
 
 ## Documentation
 
+- [docs/external-quickstart.md](docs/external-quickstart.md): external developer setup and validation gates
 - [docs/manual.md](docs/manual.md): the full reference, every module, its tools, content formats and checks
 - [template/README.md](template/README.md): the game template's guide
 - [docs/engine-tz.md](docs/engine-tz.md): the engine specification
