@@ -125,7 +125,7 @@ dependencies = [
 
 [[package]]
 name = "ai_core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "bevy",
  "bevy_remote",
@@ -5396,7 +5396,7 @@ dependencies = [
 
 [[package]]
 name = "sandbox"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "libc",
  "serde_json",
@@ -5545,7 +5545,7 @@ dependencies = [
 
 [[package]]
 name = "shards"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5584,7 +5584,7 @@ dependencies = [
 
 [[package]]
 name = "shards_action"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5603,7 +5603,7 @@ dependencies = [
 
 [[package]]
 name = "shards_audio"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5623,7 +5623,7 @@ dependencies = [
 
 [[package]]
 name = "shards_cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap",
  "libc",
@@ -5635,7 +5635,7 @@ dependencies = [
 
 [[package]]
 name = "shards_content"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5648,7 +5648,7 @@ dependencies = [
 
 [[package]]
 name = "shards_core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5659,7 +5659,7 @@ dependencies = [
 
 [[package]]
 name = "shards_dev"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5675,7 +5675,7 @@ dependencies = [
 
 [[package]]
 name = "shards_encounter"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5695,7 +5695,7 @@ dependencies = [
 
 [[package]]
 name = "shards_fx"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5712,7 +5712,7 @@ dependencies = [
 
 [[package]]
 name = "shards_hitstop"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5729,7 +5729,7 @@ dependencies = [
 
 [[package]]
 name = "shards_level"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5748,7 +5748,7 @@ dependencies = [
 
 [[package]]
 name = "shards_light"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5765,7 +5765,7 @@ dependencies = [
 
 [[package]]
 name = "shards_locale"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5784,7 +5784,7 @@ dependencies = [
 
 [[package]]
 name = "shards_look"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5799,7 +5799,7 @@ dependencies = [
 
 [[package]]
 name = "shards_motion"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5816,7 +5816,7 @@ dependencies = [
 
 [[package]]
 name = "shards_net"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5830,7 +5830,7 @@ dependencies = [
 
 [[package]]
 name = "shards_npc"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5849,7 +5849,7 @@ dependencies = [
 
 [[package]]
 name = "shards_rules"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5865,7 +5865,7 @@ dependencies = [
 
 [[package]]
 name = "shards_save"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5880,7 +5880,7 @@ dependencies = [
 
 [[package]]
 name = "shards_scatter"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5899,7 +5899,7 @@ dependencies = [
 
 [[package]]
 name = "shards_script"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5907,7 +5907,7 @@ dependencies = [
 
 [[package]]
 name = "shards_settings"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5921,7 +5921,7 @@ dependencies = [
 
 [[package]]
 name = "shards_steam"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5939,7 +5939,7 @@ dependencies = [
 
 [[package]]
 name = "shards_ui"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "accesskit",
  "ai_core",
@@ -5958,7 +5958,7 @@ dependencies = [
 
 [[package]]
 name = "shards_voxel"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",
@@ -5976,7 +5976,7 @@ dependencies = [
 
 [[package]]
 name = "shards_world"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ai_core",
  "bevy",

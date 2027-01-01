@@ -277,7 +277,7 @@ A game is a separate repository with one dependency, `shards`. The starting poin
 
 ### 1. Copy the template
 
-Start from a source checkout at the same revision as your game dependency (see the external developer quickstart), and rename the package:
+Start from a source checkout at the same tag as your game dependency (see the external developer quickstart), and rename the package:
 
 ```bash
 mkdir -p ~/games && cp -r template ~/games/pit && cd ~/games/pit && git init
@@ -286,21 +286,21 @@ grep -rIl my_game . | grep -v Cargo.lock | xargs sed -i 's/my_game/pit/g'   # th
 
 ### 2. Depend on the engine by git
 
-In `Cargo.toml`, replace the path (`../crates/shards`) with a git dependency on the CI-verified development revision:
+In `Cargo.toml`, replace the path (`../crates/shards`) with a git dependency on the release tag:
 
 ```toml
 [dependencies]
-shards = { git = "https://github.com/larelgit/shards-engine", rev = "d251cef61c413adf7cae3f20b8c9e16eb8b4f489", default-features = false }
+shards = { git = "https://github.com/larelgit/shards-engine", tag = "v0.5.0", default-features = false }
 ```
 
-Install the CLI of the same revision:
+Install the CLI of the same version:
 
 ```bash
-cargo install --locked shards_cli --git https://github.com/larelgit/shards-engine --rev d251cef61c413adf7cae3f20b8c9e16eb8b4f489
+cargo install --locked shards_cli --git https://github.com/larelgit/shards-engine --tag v0.5.0
 ```
 
-- **Keep the three together.** Pin the template copy, dependency and CLI to the same revision. The build does not change until you change the git pin and lockfile.
-- **Do not use older tags.** The template uses saves, co-op, screens and texts, so it needs the engine of phases C–E (`0.4.0`); `0.2.0` and `0.3.0` will not do, and the `v0.4.0` tag's CI had failures. Versions and tags are described in [CHANGELOG.md](CHANGELOG.md).
+- **Keep the three together.** Pin the template copy, dependency and CLI to the same tag. The build does not change until you change the git pin and lockfile.
+- **Do not mix versions.** The template needs the engine of its own version, so older tags will not do. To follow unreleased changes on the main branch, pin a commit with `rev = "<hash>"` instead. Versions and tags are described in [CHANGELOG.md](CHANGELOG.md).
 - **Features are yours to switch.** `default-features = false` lets your game turn features (`render`, `remote`, `hot_reload`, `audio`, `gamepad`, …) on in its own `[features]`.
 - **Nothing else to add.** Bevy, serde and schemars come through `shards`.
 
@@ -410,7 +410,7 @@ flowchart LR
 
 ## Status
 
-All five phases of the engine spec are built. The recommended [development revision passed its CI checks](https://github.com/larelgit/shards-engine/actions/runs/48391293829).
+All five phases of the engine spec are built.
 
 | Phase | What it covers | State |
 |:---:|---|:---:|
@@ -427,8 +427,7 @@ All five phases of the engine spec are built. The recommended [development revis
 - [ ] the packaged build on a clean Windows machine
 - [ ] two players over the Steam relay from two accounts
 
-> [!WARNING]
-> The published `v0.4.0` tag is not a validated stable release: its [CI](https://github.com/larelgit/shards-engine/actions/runs/39136357640) and [cross-platform replay run](https://github.com/larelgit/shards-engine/actions/runs/39136357516) failed. The subsequent fix is included in the CI-verified development revision recommended above. See the [external developer quickstart and release gates](docs/external-quickstart.md) for further checks. Progress against the spec, item by item, is in [docs/engine-progress.md](docs/engine-progress.md).
+The current release is [`v0.5.0`](https://github.com/larelgit/shards-engine/releases/tag/v0.5.0). The older `v0.4.0` tag is not a validated release: its [CI](https://github.com/larelgit/shards-engine/actions/runs/39136357640) and [cross-platform replay run](https://github.com/larelgit/shards-engine/actions/runs/39136357516) failed. See the [external developer quickstart and release gates](docs/external-quickstart.md) for further checks. Progress against the spec, item by item, is in [docs/engine-progress.md](docs/engine-progress.md).
 
 Shards is being built for the game *Осколки Предела*, which lives in its own repository. Nothing from that game is in the engine code.
 

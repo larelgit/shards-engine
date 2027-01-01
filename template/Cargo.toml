@@ -48,9 +48,9 @@ dist = ["render", "audio", "gamepad", "shards/dist"]
 #
 # Here the template sits inside the engine repository, so it points at the folder. In
 # your own repository pin the engine instead (see CHANGELOG.md of the engine). The template
-# needs saves, co-op, screens and texts of phases C-E (0.4.0), so neither v0.2.0 nor v0.3.0;
-# pin the tag v0.4.0 (or a commit, rev = "<commit>", to follow the main branch):
-#   shards = { git = "https://github.com/larelgit/shards-engine", tag = "v0.4.0", default-features = false }
+# needs the engine of its own version, so take both from the same tag;
+# pin the tag v0.5.0 (or a commit, rev = "<commit>", to follow the main branch):
+#   shards = { git = "https://github.com/larelgit/shards-engine", tag = "v0.5.0", default-features = false }
 shards = { path = "../crates/shards", default-features = false }
 
 # A workspace of its own: the engine repository's workspace must not swallow the template,
